@@ -27,7 +27,7 @@ test-pipeline:
 # local + CI invoke the same code. R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
 # from env or web/.dev.vars.
 
-# Stage pinned teavm-javac artifacts from R2 → webassembly/teavm-compiler/dist.
+# Stage pinned teavm-javac artifacts from R2 → packages/webassembly/teavm-compiler/dist.
 build-teavm:
     pnpm tsx packages/bundling/bin/cli.ts stage-teavm
 
@@ -44,12 +44,19 @@ build-jdk-bundle:
 upload-bundles:
     pnpm tsx packages/bundling/bin/cli.ts upload-runtime
 
+# Seed the local miniflare R2 bucket (web/.wrangler/state/v3/r2/) with
+# pinned runtime bundles so `pnpm dev` serves them through the binding
+# instead of hitting real R2. Downloads once from the preview deployment
+# if the local cache is cold. Re-run after bumping a pin.
+seed-local-r2:
+    pnpm tsx packages/bundling/bin/cli.ts seed-local
+
 # Compile the runtime crate to wasm and transpile it into the JS package.
 # Does NOT stage teavm — run `just build-teavm` once (or whenever the pin
 # changes). This target warns if the staged artifacts are missing.
 build:
-    @test -f webassembly/teavm-compiler/dist/compiler.wasm \
-        || echo "warning: webassembly/teavm-compiler/dist is empty — run 'just build-teavm' to stage teavm artifacts" >&2
+    @test -f packages/webassembly/teavm-compiler/dist/compiler.wasm \
+        || echo "warning: packages/webassembly/teavm-compiler/dist is empty — run 'just build-teavm' to stage teavm artifacts" >&2
     RUSTC_BOOTSTRAP=1 \
     CARGO_TARGET_WASM32_WASIP2_RUSTFLAGS="-C link-arg=-zstack-size=8388608" \
     cargo build --release -p runtime --target wasm32-wasip2

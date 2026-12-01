@@ -7,7 +7,8 @@
 //
 // Also writes a canonical set into /web/public consumed by VitePWA + the HTML head.
 //
-// Colors pulled from the single-source-of-truth palette at colors.json.
+// Colors are read from web/src/styles.css — the Tailwind @theme block is the
+// single source of truth. We only need the light/dark primary pair.
 
 import { execFileSync } from "node:child_process";
 import {
@@ -22,14 +23,21 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import colors from "../colors.json" with { type: "json" };
-
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "generated");
-const webPublic = resolve(here, "..", "web", "public");
+const webPublic = resolve(here, "..", "..", "web", "public");
 
-const black = `#${colors.Black}`;
-const white = `#${colors.White}`;
+const stylesPath = resolve(here, "..", "..", "web", "src", "styles.css");
+const stylesSrc = readFileSync(stylesPath, "utf8");
+const primaryMatch = stylesSrc.match(
+  /--color-primary:\s*light-dark\(\s*(#[0-9a-fA-F]+)\s*,\s*(#[0-9a-fA-F]+)\s*\)/,
+);
+if (!primaryMatch) {
+  throw new Error(
+    `logos/generate.ts: could not find --color-primary light-dark(...) in ${stylesPath}`,
+  );
+}
+const [, black, white] = primaryMatch;
 
 type Variant = { name: string; fg: string; bg: string | null };
 

@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { transpileBytes } from "@bytecodealliance/jco-transpile";
 
 const pkg = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = resolve(pkg, "..", "..");
+// packages/webassembly/runtime → repo root
+const repoRoot = resolve(pkg, "..", "..", "..");
 const wasmPath = join(
   repoRoot,
   "target",
