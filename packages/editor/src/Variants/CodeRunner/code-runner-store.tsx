@@ -7,6 +7,8 @@ import {
   type Accessor,
   type JSX,
 } from "solid-js";
+import type { VFS } from "@learnrobotics/vfs";
+import { createVFSStore } from "@learnrobotics/vfs-solid";
 import type { Diagnostic, RunEvent, RunRequest } from "./protocol";
 
 export type ConsoleTab = "stdout" | "compile" | "deps";
@@ -19,6 +21,9 @@ export type CodeRunnerStarter = {
 };
 
 export type CodeRunnerStore = {
+  /** Underlying virtual filesystem. Prefer this for new code; the file
+   * methods below are kept for existing panes and will forward here. */
+  vfs: VFS;
   files: Accessor<Record<string, string>>;
   activeFile: Accessor<string>;
   setActiveFile: (path: string) => void;
@@ -102,40 +107,20 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
       { once: true },
     );
   }
-  const [files, setFiles] = createSignal<Record<string, string>>({
-    ...props.starter.files,
+  const {
+    vfs,
+    files,
+    activeFile,
+    setActiveFile,
+    source,
+    setSource,
+    setFileContent,
+    deleteFile,
+    renameFile,
+  } = createVFSStore({
+    files: props.starter.files,
+    activeFile: props.starter.activeFile,
   });
-  const [activeFile, setActiveFile] = createSignal(props.starter.activeFile);
-  const source = () => files()[activeFile()] ?? "";
-  function setSource(next: string) {
-    setFiles({ ...files(), [activeFile()]: next });
-  }
-  function setFileContent(path: string, content: string) {
-    setFiles({ ...files(), [path]: content });
-  }
-  function deleteFile(path: string) {
-    const current = files();
-    if (!(path in current)) return;
-    const next: Record<string, string> = {};
-    for (const [k, v] of Object.entries(current)) {
-      if (k === path) continue;
-      next[k] = v;
-    }
-    setFiles(next);
-  }
-  function renameFile(oldPath: string, newPath: string) {
-    if (oldPath === newPath) return;
-    const current = files();
-    if (!(oldPath in current)) return;
-    if (newPath in current) return;
-    const next: Record<string, string> = {};
-    for (const [k, v] of Object.entries(current)) {
-      if (k === oldPath) next[newPath] = v;
-      else next[k] = v;
-    }
-    setFiles(next);
-    if (activeFile() === oldPath) setActiveFile(newPath);
-  }
   const [stdout, setStdout] = createSignal("");
   const [diagnostics, setDiagnostics] = createSignal<Diagnostic[]>([]);
   const [compileError, setCompileError] = createSignal<string | null>(null);
@@ -283,14 +268,9 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
     setTabBadges({ stdout: 0, compile: 0, deps: 0 });
     if (bundleState() !== "ready") setBundleState("fetching");
     startElapsedTimer();
-    const map = files();
-    const sourceFiles = Object.entries(map).map(([name, content]) => ({
-      name,
-      content,
-    }));
     ensureWorker().postMessage({
       type: "run",
-      files: sourceFiles,
+      files: files(),
       activeFile: activeFile(),
     } satisfies RunRequest);
   }
@@ -315,6 +295,7 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
   }
 
   const store: CodeRunnerStore = {
+    vfs,
     files,
     activeFile,
     setActiveFile,

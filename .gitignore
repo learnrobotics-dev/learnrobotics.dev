@@ -9,3 +9,6 @@ webassembly/*/dist/
 # Gradle output from the teavm-javac submodule.
 crates/teavm-javac/.gradle/
 crates/teavm-javac/**/build/
+
+.vitest-attachments
+test-browser

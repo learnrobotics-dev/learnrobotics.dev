@@ -1,3 +1,5 @@
+import type { SourceMap } from "@learnrobotics/vfs";
+
 export type Diagnostic = {
   readonly type: string;
   readonly severity: "error" | "warning" | "other";
@@ -7,10 +9,8 @@ export type Diagnostic = {
   readonly fileName: string;
 };
 
-export type SourceFile = { name: string; content: string };
-
 export type RunRequest =
-  | { type: "run"; files: SourceFile[]; activeFile: string }
+  | { type: "run"; files: SourceMap; activeFile: string }
   | { type: "prefetch" };
 
 export type RunEvent =
