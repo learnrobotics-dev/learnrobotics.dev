@@ -1,6 +1,7 @@
 import { createContext, useContext, type JSX } from "solid-js";
+import type { Environment } from "@learnrobotics/utils/environment";
 
-export type Environment = "development" | "preview" | "alpha";
+export type { Environment };
 
 const EnvironmentContext = createContext<() => Environment | undefined>(
   () => undefined,

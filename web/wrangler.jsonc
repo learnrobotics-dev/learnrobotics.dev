@@ -1,6 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "learnrobotics-preview",
+  // Top-level block is the LOCAL DEV config picked up by `pnpm dev`
+  // (miniflare). `wrangler deploy` with no --env is intentionally not
+  // wired — deploy scripts pass `--env preview` or `--env production`.
+  "name": "learnrobotics-dev",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./src/ssr.tsx",
@@ -9,7 +12,9 @@
     "binding": "ASSETS"
   },
   "d1_databases": [
-    // this is only for development
+    // Dev's miniflare D1 lives in web/.wrangler/state/v3/d1/. --remote
+    // would hit the preview database at this id; CI uses `--env preview`
+    // explicitly instead so it never relies on the top-level default.
     {
       "binding": "DB",
       "database_name": "learnrobotics",
@@ -21,16 +26,43 @@
     { "binding": "R2", "bucket_name": "learn-robotics-dev-storage" }
   ],
   "triggers": {
-    // Dev/preview: run every 5 min so cleanup is observable.
     "crons": ["*/5 * * * *"]
   },
   "vars": {
-    "DEPLOYMENT_URL": "https://preview.learnrobotics.dev",
-    "ENVIRONMENT": "preview",
+    "DEPLOYMENT_URL": "http://localhost:5173",
+    "ENVIRONMENT": "development",
     "ADMIN_GITHUB_USER_ID": "64097683",
     "R2_ACCOUNT_ID": "1de9d7646d10b16be16d4afc4ac9a19b"
   },
   "env": {
+    "preview": {
+      "name": "learnrobotics-preview",
+      "assets": {
+        "directory": "./dist/client",
+        "binding": "ASSETS"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learnrobotics",
+          "database_id": "1bf952ff-b171-4482-ad37-56be7c4d5362",
+          "migrations_dir": "./drizzle"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "R2", "bucket_name": "learn-robotics-dev-storage" }
+      ],
+      "triggers": {
+        // Preview: run every 5 min so cleanup is observable.
+        "crons": ["*/5 * * * *"]
+      },
+      "vars": {
+        "DEPLOYMENT_URL": "https://preview.learnrobotics.dev",
+        "ENVIRONMENT": "preview",
+        "ADMIN_GITHUB_USER_ID": "64097683",
+        "R2_ACCOUNT_ID": "1de9d7646d10b16be16d4afc4ac9a19b"
+      }
+    },
     "production": {
       "name": "learnrobotics",
       "assets": {
@@ -54,7 +86,7 @@
       },
       "vars": {
         "DEPLOYMENT_URL": "https://learnrobotics.dev",
-        "ENVIRONMENT": "alpha",
+        "ENVIRONMENT": "production",
         "ADMIN_GITHUB_USER_ID": "64097683",
         "R2_ACCOUNT_ID": "1de9d7646d10b16be16d4afc4ac9a19b"
       }

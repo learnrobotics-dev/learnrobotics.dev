@@ -3,6 +3,7 @@
 // devs call individual subcommands. The behavior is identical across both.
 import { buildJdk } from "../src/commands/build-jdk.ts";
 import { mirrorTeavm } from "../src/commands/mirror-teavm.ts";
+import { seedLocal } from "../src/commands/seed-local.ts";
 import { stageTeavm } from "../src/commands/stage-teavm.ts";
 import { uploadRuntime } from "../src/commands/upload-runtime.ts";
 
@@ -11,6 +12,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
   "stage-teavm": stageTeavm,
   "build-jdk": buildJdk,
   "upload-runtime": uploadRuntime,
+  "seed-local": seedLocal,
   // Composite: what CI runs end-to-end. Sequential — upload-runtime needs
   // build-jdk's output on disk.
   async ci() {

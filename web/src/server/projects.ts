@@ -10,25 +10,31 @@ import {
   updateProject,
 } from "@learnrobotics/db/data";
 import type { ProjectRecord, ProjectSummary } from "@learnrobotics/db";
+import {
+  MAX_PATH_LENGTH,
+  VFSValidationError,
+  validateSourceMap,
+} from "@learnrobotics/vfs";
 import { logger } from "~/lib/logger";
 
 const log = logger.child({ scope: "projects" });
 
-const MAX_FILES_BYTES = 512 * 1024;
-
-const FilesSchema = v.pipe(
-  v.record(v.pipe(v.string(), v.minLength(1), v.maxLength(500)), v.string()),
-  v.check((files) => {
-    try {
-      return JSON.stringify(files).length <= MAX_FILES_BYTES;
-    } catch {
-      return false;
-    }
-  }, "files exceed 512 KB"),
-);
+const FilesSchema = v.custom<Record<string, string>>((input) => {
+  try {
+    validateSourceMap(input);
+    return true;
+  } catch (err) {
+    if (err instanceof VFSValidationError) return false;
+    throw err;
+  }
+}, "invalid files payload");
 
 const TitleSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(200));
-const ActiveFileSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(500));
+const ActiveFileSchema = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(MAX_PATH_LENGTH),
+);
 const StarterIdSchema = v.pipe(v.string(), v.maxLength(200));
 const IdSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(64));
 

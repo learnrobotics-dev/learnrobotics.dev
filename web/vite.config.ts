@@ -96,6 +96,8 @@ export default defineConfig({
       "@learnrobotics/db",
       "@learnrobotics/editor",
       "@learnrobotics/events",
+      "@learnrobotics/ui",
+      "@learnrobotics/vfs",
     ],
   },
   environments: {

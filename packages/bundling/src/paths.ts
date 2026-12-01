@@ -19,7 +19,6 @@ export function bundleDistPath(kind: string, pin: string): string {
 // from (`@learnrobotics/teavm-compiler/<file>`), so we write into that
 // package's dist regardless of where the CLI runs.
 export function teavmStageDir(): string {
-  // packages/bundling → repo root → webassembly/teavm-compiler/dist
-  const repoRoot = resolve(pkgRoot(), "..", "..");
-  return join(repoRoot, "webassembly", "teavm-compiler", "dist");
+  // packages/bundling → packages/webassembly/teavm-compiler/dist
+  return join(pkgRoot(), "..", "webassembly", "teavm-compiler", "dist");
 }
