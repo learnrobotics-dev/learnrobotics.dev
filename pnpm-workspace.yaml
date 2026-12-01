@@ -1,7 +1,7 @@
 packages:
   - web
-  - webassembly/*
   - packages/*
+  - packages/webassembly/*
   - content
 
 catalog:

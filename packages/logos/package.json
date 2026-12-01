@@ -1,0 +1,12 @@
+{
+  "name": "@learnrobotics/logos",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "tsx generate.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}
