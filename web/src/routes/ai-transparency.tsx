@@ -140,6 +140,142 @@ function AITransparency() {
 
             <ul class="space-y-5">
               <TransparencyLogEntry
+                date="2026-12-01"
+                title="Three-env split (development/preview/production), shared Environment util, local R2 for dev."
+              >
+                Three fixes that turn out to be the same bug. The{" "}
+                <code>Environment</code> union was defined inline in three
+                places (<code>web/src/server/env.ts</code>,{" "}
+                <code>web/src/lib/environment-context.tsx</code>, inline in{" "}
+                <code>__root.tsx</code>) with its own string-matching
+                validation each time — now there's one{" "}
+                <code>@learnrobotics/utils/environment</code> package
+                exporting <code>getEnvironment(env)</code> and{" "}
+                <code>isLocal(env)</code>; every consumer imports from
+                there. The <code>wrangler.jsonc</code> top-level block
+                used to be the preview config, so <code>pnpm dev</code>
+                reported <code>ENVIRONMENT=preview</code> and "development"
+                was a typed value that no config ever emitted — now the
+                top-level is honestly local dev
+                (<code>ENVIRONMENT=development</code>) with preview + prod
+                as named envs; <code>pnpm deploy</code> is explicit{" "}
+                <code>--env preview</code>, matching{" "}
+                <code>pnpm deploy:production</code>. Renamed the prod env
+                from <code>alpha</code> to <code>production</code>; the
+                "Alpha" badge users see on prod is now the paraglide
+                message <code>env_badge_production</code> — a product-
+                version label decoupled from the env identifier, so
+                leaving alpha changes one message and nothing else. With
+                the three envs honest, the bundles route branches on{" "}
+                <code>isLocal(env)</code> and reads from the{" "}
+                <code>env.R2</code> binding (miniflare's local emulator at{" "}
+                <code>web/.wrangler/state/v3/r2/</code>) in dev instead of
+                presigning + 302'ing to real R2. New{" "}
+                <code>just seed-local-r2</code> + bundling CLI subcommand{" "}
+                <code>seed-local</code> populate the local bucket from the
+                already-cached disk fixture (one-time ~140 MB JDK
+                download from the preview deployment on first run).
+                First-time contributors no longer need real R2 creds in{" "}
+                <code>.dev.vars</code> to click Run. GH Actions'{" "}
+                <code>migrate.yml</code> preview job now passes{" "}
+                <code>--env preview</code> explicitly.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-12-01"
+                title="Unified the playground compile/run pipeline end-to-end on one code path, tested in a real browser."
+              >
+                Collapsed the two parallel Java compile/run implementations
+                (worker + Node test harness) onto a single provider-driven{" "}
+                <code>compileAndRun()</code> in{" "}
+                <code>web/src/lib/pipeline.ts</code>. The pipeline now takes a{" "}
+                <code>SourceMap</code> from <code>@learnrobotics/vfs</code>{" "}
+                and the active file hint, so the editor's VFS snapshot
+                travels through postMessage straight to the compiler without
+                any ad-hoc <code>SourceFile[]</code> re-encoding. Every
+                invocation builds its own <code>WASIShim</code> with an
+                in-memory <code>InMemoryFilesystemAdapter</code> and a line-
+                buffered stdout/stderr stream — no module-level{" "}
+                <code>_addPreopen</code> or <code>_setStdout</code> state is
+                touched, so the browser worker and the test harness run the
+                same logical code path with no hidden coupling. Bundle
+                plumbing (<code>ensureBundle("jdk")</code>) now returns a
+                preopen tree directly, in-memory-caching the parsed tar so
+                re-runs skip gunzip. Dead{" "}
+                <code>web/src/lib/teavm.ts</code> and{" "}
+                <code>web/src/lib/runtime.ts</code> wrappers were deleted.
+                The pipeline test moved to vitest browser mode (Playwright
+                Chromium) — same module resolution the real worker gets, no
+                Node/browser variant gymnastics — with a tiny dev-server
+                plugin that serves the cached JDK tarball at{" "}
+                <code>/__fixtures__/jdk/:pin</code> so tests don't need the
+                preview deployment or an internet connection. Added a
+                full-stack Playwright e2e (<code>web/e2e/compiler.spec.ts</code>
+                ) that drives the real editor through compile + JDK bundle
+                fetch + ristretto run and asserts the stdout tab shows{" "}
+                <code>Hello, robot!</code>. Established browser-mode
+                component tests in <code>packages/editor/test-browser/</code>
+                — mounts <code>CodeRunnerProvider</code> with a stub Worker
+                whose <code>RunEvent</code>s we control, so the editor's
+                state transitions (bundle fetching, log capture, tab
+                auto-promotion, stop/retry) can be verified without booting
+                the app or the compiler.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-11-21"
+                title="Root cleanup: logos/ → packages/logos, infra/ → web/infra, development/ → docs."
+              >
+                Three housekeeping moves to thin the repo root. The logo
+                generator and its colour palette are now a workspace package (
+                <code>@learnrobotics/logos</code>) run via{" "}
+                <code>pnpm --filter @learnrobotics/logos generate</code>. The
+                single R2 CORS JSON moved next to the web app that applies
+                it. The misleadingly-named <code>development/</code> directory
+                (long-form agent notes, not code) is now <code>docs/</code>;
+                the four references in CLAUDE.md and the transparency route
+                were updated to match. Also deleted{" "}
+                <code>colors.json</code> — the logo generator now reads the
+                black/white pair directly out of the{" "}
+                <code>--color-primary</code> declaration in{" "}
+                <code>web/src/styles.css</code>, so the Tailwind{" "}
+                <code>@theme</code> block is the single source of truth.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-11-21"
+                title="Moved webassembly/* under packages/webassembly/*."
+              >
+                All workspace packages now live under a single{" "}
+                <code>packages/</code> tree. The two wasm-adjacent packages (
+                <code>@learnrobotics/runtime</code>,{" "}
+                <code>@learnrobotics/teavm-compiler</code>) moved from{" "}
+                <code>webassembly/*</code> to{" "}
+                <code>packages/webassembly/*</code>; the pnpm workspace glob,
+                the justfile build/stage paths, the runtime transpile script's
+                repo-root walk, the bundling CLI's <code>teavmStageDir</code>,
+                and the Playwright fixture that reads staged artifacts were
+                all updated. Package names and public exports are unchanged.
+                The Rust <code>crates/</code> workspace stays at the repo root
+                — different build system, different ergonomics.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-11-21"
+                title="Scaffolded packages/ui (headless components) and packages/vfs (virtual filesystem) workspace packages."
+              >
+                Started a repo-wide refactor to pull every UI component into a
+                single <code>@learnrobotics/ui</code> package with a strict
+                headless rule (props in, JSX out — no context reads, no
+                server-function calls). Also introduced{" "}
+                <code>@learnrobotics/vfs</code>, a single{" "}
+                <code>SourceMap</code> / <code>VFS</code> interface that the
+                code-runner store, Monaco bridge, TeaVM compiler adapter,
+                replay sink, and project persistence will all eventually speak
+                in place of the five ad-hoc file-map shapes that exist today.
+                The code-runner store is now backed by an in-memory VFS
+                instance (public API unchanged). Tailwind{" "}
+                <code>@source</code> globs, the Vite watcher plugin, and
+                Storybook's stories glob were extended to pick up the new
+                packages.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
                 date="2026-11-21"
                 title="Replay controls volume now uses a Tippy.js popover with a drag slider and percentage readout."
               >
@@ -503,7 +639,7 @@ function AITransparency() {
                 → reload round-trip. Lesson-route persistence is still deferred
                 pending a lesson-identity decision (see{" "}
                 <code>
-                  development/agent-output/editor-state-and-data-flow.md
+                  docs/agent-output/editor-state-and-data-flow.md
                 </code>
                 ).
               </TransparencyLogEntry>

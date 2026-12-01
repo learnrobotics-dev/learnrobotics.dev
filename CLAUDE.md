@@ -13,6 +13,18 @@ transparency log at `web/src/routes/ai-transparency.tsx`, under the
 describes what was done. Newest entries go at the top. Trivial fixes
 (typos, grammar, small style tweaks) don't need an entry.
 
+## Component ownership
+
+New UI components go in `packages/ui` (workspace package
+`@learnrobotics/ui`). Components there must be **headless**: props in, JSX
+out — no context reads, no server function calls, no router/auth imports.
+Layout wiring, data fetching, and app-specific chrome stay in `web/` (or
+`content/` for lesson-authored pieces). If a component needs context, keep
+the headless version in `packages/ui` and put a thin `<AppFoo/>` wrapper in
+`web/` that reads the context and passes data down. The virtual filesystem
+interface (editor files, compiler inputs, persistence, replay sink) lives
+in `packages/vfs` — don't invent another `Record<string, string>` shape.
+
 ## Lesson content
 
 Everything under `/content` is authored pedagogy — prose, examples,
@@ -37,7 +49,8 @@ calls, not anything where blame is unclear.
 
 ## Repo shape
 
-- pnpm workspace. `pnpm-workspace.yaml` lists `web` and `webassembly/*`.
+- pnpm workspace. `pnpm-workspace.yaml` lists `web`, `packages/*`, and
+  `packages/webassembly/*`.
 - `justfile` orchestrates Rust + JS + Gradle builds. Use `just` for the full
   flow, `pnpm --filter <pkg>` for targeted work.
 - `just dev` (and `pnpm --filter learnrobotics-web dev`) must run on port
@@ -53,17 +66,18 @@ calls, not anything where blame is unclear.
 - `crates/compiler`: ristretto-backed Rust compiler + runtime
   (target `wasm32-wasip2`).
 - `just build-teavm` fetches prebuilt WASM-GC teavm-javac artifacts from
-  <https://teavm.org/playground> into `webassembly/teavm-compiler/dist/`.
-  We don't build teavm-javac locally — upstream's Gradle build depends on
-  an unpublished `org.teavm:teavm-* 0.17.0-SNAPSHOT`. WASM-GC requires
-  Chrome 119+ / Firefox 120+. Longer-term we'll mirror these to R2 (see
+  <https://teavm.org/playground> into
+  `packages/webassembly/teavm-compiler/dist/`. We don't build teavm-javac
+  locally — upstream's Gradle build depends on an unpublished
+  `org.teavm:teavm-* 0.17.0-SNAPSHOT`. WASM-GC requires Chrome 119+ /
+  Firefox 120+. Longer-term we'll mirror these to R2 (see
   `web/src/server/r2.ts`) so the build doesn't depend on teavm.org.
-- `webassembly/compiler/`: JS wrapper around the ristretto wasm artifact.
-  Workspace package `@learnrobotics/compiler`.
-- `webassembly/teavm-compiler/`: raw TeaVM javac artifacts staged by
-  `webassembly/teavm-compiler/scripts/stage.mjs`. Workspace package
+- `packages/webassembly/runtime/`: JS wrapper around the ristretto wasm
+  artifact. Workspace package `@learnrobotics/runtime`.
+- `packages/webassembly/teavm-compiler/`: raw TeaVM javac artifacts staged
+  by `packages/bundling` (`just build-teavm`). Workspace package
   `@learnrobotics/teavm-compiler`. No `build` script of its own — the
-  justfile drives Gradle then runs the stage script.
+  justfile drives staging from R2 via the bundling CLI.
 - `web/`: TanStack **Solid** Start app on Cloudflare Workers (not React).
 
 ## First-run
@@ -92,7 +106,7 @@ Prereqs: Rust with `wasm32-wasip2` target, Node LTS, pnpm, just, ImageMagick.
   `patches/@tanstack__start-client-core.patch`, registered in
   `pnpm-workspace.yaml` under `patchedDependencies`. Required for Paraglide
   locale prefixes to hydrate correctly. If pnpm complains after an upgrade,
-  see [development/agent-output/client-hydration-renders-object-object.md](development/agent-output/client-hydration-renders-object-object.md).
+  see [docs/agent-output/client-hydration-renders-object-object.md](docs/agent-output/client-hydration-renders-object-object.md).
 
 ## web/ — scripts
 
@@ -110,6 +124,31 @@ From `web/`:
 | `pnpm db:generate`                  | Drizzle Kit generates migrations.                                                                                           |
 | `pnpm db:migrate`                   | `wrangler d1 migrations apply learnrobotics --local`.                                                                       |
 | `pnpm storybook`                    | Storybook dev on port 6006.                                                                                                 |
+
+## Environments & local R2
+
+- Three envs, keyed by `ENVIRONMENT` in `wrangler.jsonc`: `development`
+  (top-level block, what `pnpm dev` uses), `preview` (`env.preview`,
+  deployed to preview.learnrobotics.dev), `production` (`env.production`,
+  deployed to learnrobotics.dev). The "Alpha" badge users see on prod is
+  the paraglide message `env_badge_production` — a product-version label,
+  not an env identifier.
+- Import `getEnvironment(env)` / `isLocal(env)` from
+  `@learnrobotics/utils/environment` for any env-dependent branch. Don't
+  compare `env.ENVIRONMENT` string-wise; the util throws on unknown values
+  so new envs fail loud instead of silently falling through.
+- `pnpm deploy` is explicit: `wrangler deploy --env preview`.
+  `pnpm deploy:production` is `--env production`. There is no bare
+  `wrangler deploy` target; the top-level config is for `pnpm dev` only.
+- **Local R2**: `pnpm dev` picks up miniflare's local R2 emulator at
+  `web/.wrangler/state/v3/r2/`. The bundles route (`/api/bundles/*`)
+  reads through the `env.R2` binding when `isLocal(env)` so first-time
+  contributors don't need real R2 creds. Run `just seed-local-r2` once
+  after cloning (and again when a bundle pin bumps) — it caches each
+  bundle at `web/.cache/bundles/<kind>-<pin>.tar.gz` and pushes into
+  miniflare via `wrangler r2 object put --local --remote=false`.
+- Preview + production deployments keep presigning + 302 to R2 directly —
+  no Worker proxying of big tarballs.
 
 ## Server entry (important)
 
@@ -153,7 +192,7 @@ as its mount point. Requires the pnpm patch on `@tanstack/start-client-core`
 - Known failure right now: the sample `src/stories/Button.tsx` hits
   `Client-only API called on the server side` from `solid-js/web`. Related
   to the server-vs-client Solid build condition — see
-  [development/agent-output/vite-cloudflare-solid-jsx-bug.md](development/agent-output/vite-cloudflare-solid-jsx-bug.md).
+  [docs/agent-output/vite-cloudflare-solid-jsx-bug.md](docs/agent-output/vite-cloudflare-solid-jsx-bug.md).
 
 ## Playwright (e2e)
 
@@ -178,5 +217,5 @@ Playwright manually. Don't call a frontend change done because `tsc` and
 
 ## Agent docs
 
-Long-form findings live in `development/agent-output/`. Add new ones there
+Long-form findings live in `docs/agent-output/`. Add new ones there
 rather than inflating this file. Keep this file to pointers.

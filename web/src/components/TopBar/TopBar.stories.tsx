@@ -78,7 +78,7 @@ export const PreviewBadge: Story = {
 export const AlphaBadge: Story = {
   decorators: [
     withSession(signedInSession),
-    withEnvironment("alpha"),
+    withEnvironment("production"),
     withModal,
   ],
 };

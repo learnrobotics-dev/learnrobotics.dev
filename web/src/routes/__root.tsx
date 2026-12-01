@@ -24,13 +24,15 @@ import { getLocale } from "~/paraglide/runtime";
 import { m } from "~/paraglide/messages";
 import styles from "~/styles.css?url";
 
-const getEnvironment = createServerFn({ method: "GET" }).handler(
+const fetchEnvironment = createServerFn({ method: "GET" }).handler(
   async (): Promise<Environment | undefined> => {
     const { getEnv } = await import("~/server/env");
-    const raw = getEnv().ENVIRONMENT;
-    return raw === "development" || raw === "preview" || raw === "alpha"
-      ? raw
-      : undefined;
+    const { getEnvironment } = await import("@learnrobotics/utils/environment");
+    try {
+      return getEnvironment(getEnv());
+    } catch {
+      return undefined;
+    }
   },
 );
 
@@ -53,7 +55,7 @@ export const Route = createRootRoute({
   beforeLoad: async () => {
     const [session, environment] = await Promise.all([
       getSession(),
-      getEnvironment(),
+      fetchEnvironment(),
     ]);
     return { session, environment };
   },

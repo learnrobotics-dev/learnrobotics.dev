@@ -1,47 +1,44 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("teavm playground compile", () => {
-  // Pipeline is wired: teavm compile → ristretto run against a preopen JDK
-  // staged from an R2-hosted bundle (web/src/lib/bundles). Unskip once a
-  // JDK bundle has been built and uploaded:
-  //   just build-jdk-bundle && just upload-bundles
-  test.fixme("compiles hello-world and attempts ristretto run", async ({
+  test("compiles hello-world and runs under ristretto", async ({
     page,
-  }) => {
-    // First compile pays the wasm instantiation + SDK fetch — give it room.
-    test.setTimeout(120_000);
+  }, testInfo) => {
+    // Cold path pays the wasm instantiation + SDK fetch + JDK download —
+    // give it room. Subsequent runs are seconds.
+    test.setTimeout(240_000);
 
-    const consoleErrors: string[] = [];
     const consoleAll: string[] = [];
-    page.on("console", (msg) => {
-      consoleAll.push(`[${msg.type()}] ${msg.text()}`);
-      if (msg.type() === "error") consoleErrors.push(msg.text());
-    });
-    page.on("pageerror", (err) => {
-      consoleAll.push(`[pageerror] ${err.message}`);
-      consoleErrors.push(err.message);
-    });
+    page.on("console", (msg) =>
+      consoleAll.push(`[${msg.type()}] ${msg.text()}`),
+    );
+    page.on("pageerror", (err) =>
+      consoleAll.push(`[pageerror] ${err.message}`),
+    );
 
-    await page.goto("/en/playground");
+    await page.goto("/en/playground?s=main-hello-world");
 
-    const runButton = page.getByRole("button", { name: "Run" });
-    await expect(runButton).toBeVisible();
+    const runButton = page.getByTestId("playground-run");
+    // CodeRunnerShell's client-only mount gate shows "Loading editor…"
+    // while Monaco initializes. Cold Vite dev loads can take 30+ s.
+    await expect(runButton).toBeVisible({ timeout: 60_000 });
+
+    // Prefetch is kicked off on mount. Wait for the JDK bundle to land
+    // before clicking Run — the button auto-disables while bundleState is
+    // "fetching" (isBusy() true), and we want the click to actually fire
+    // a run, not sit on a disabled button.
+    await expect(runButton).toBeEnabled({ timeout: 180_000 });
+
     await runButton.click();
 
-    // On success, playground renders `Main.class  (<N> bytes)` + hex dump.
-    // On failure, the red error panel shows diagnostics.
-    // Success == program printed stdout; known failure right now is the
-    // ristretto JDK bootstrap over wasi:http. Accept either so the test
-    // tells us which side of the pipe broke.
-    const output = page.locator("div.whitespace-pre-wrap").first();
-    const errorPanel = page.locator("div.text-red");
+    const output = page.getByTestId("playground-output");
     try {
-      await Promise.race([
-        output.waitFor({ state: "visible", timeout: 90_000 }),
-        errorPanel.waitFor({ state: "visible", timeout: 90_000 }),
-      ]);
+      await expect(output).toContainText(/Hello/i, { timeout: 150_000 });
     } catch (e) {
-      console.error("console log tail:\n" + consoleAll.slice(-60).join("\n"));
+      await testInfo.attach("browser-console", {
+        body: consoleAll.slice(-80).join("\n"),
+        contentType: "text/plain",
+      });
       throw e;
     }
   });
@@ -49,7 +46,7 @@ test.describe("teavm playground compile", () => {
   test("surfaces javac diagnostics on a syntax error", async ({ page }) => {
     test.setTimeout(120_000);
 
-    await page.goto("/en/playground");
+    await page.goto("/en/playground?s=main-hello-world");
 
     // Replace the editor contents with something that won't compile.
     // Monaco's textarea is focus-trapping; use the keyboard API via the

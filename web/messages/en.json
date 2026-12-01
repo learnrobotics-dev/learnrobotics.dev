@@ -7,7 +7,7 @@
   "nav_sign_in_github": "Sign in with GitHub",
   "env_badge_development": "Development",
   "env_badge_preview": "Preview",
-  "env_badge_alpha": "Alpha",
+  "env_badge_production": "Alpha",
   "about_heading": "About Learn Robotics",
   "about_body": "Learn Robotics is an open-source project for teaching robotics programming through interactive lessons and a browser-based playground.",
   "nav_account_info_tooltip": "All data is saved in your browser by default. To save across browsers, link your GitHub account.",

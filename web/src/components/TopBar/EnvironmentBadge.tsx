@@ -5,7 +5,7 @@ import { m } from "~/paraglide/messages";
 const STYLES: Record<Environment, { bg: string; label: () => string }> = {
   development: { bg: "bg-red", label: () => m.env_badge_development() },
   preview: { bg: "bg-blue", label: () => m.env_badge_preview() },
-  alpha: { bg: "bg-green", label: () => m.env_badge_alpha() },
+  production: { bg: "bg-green", label: () => m.env_badge_production() },
 };
 
 export function EnvironmentBadge() {

@@ -25,7 +25,7 @@ importers:
         version: link:packages/events
       '@learnrobotics/teavm-compiler':
         specifier: workspace:*
-        version: link:webassembly/teavm-compiler
+        version: link:packages/webassembly/teavm-compiler
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -126,6 +126,12 @@ importers:
       '@learnrobotics/events':
         specifier: workspace:*
         version: link:../events
+      '@learnrobotics/vfs':
+        specifier: workspace:*
+        version: link:../vfs
+      '@learnrobotics/vfs-solid':
+        specifier: workspace:*
+        version: link:../vfs-solid
       '@monaco-editor/loader':
         specifier: ^1.7.0
         version: 1.7.0
@@ -151,12 +157,21 @@ importers:
         specifier: ^0.5.4
         version: 0.5.4(solid-js@1.9.19)
     devDependencies:
+      '@vitest/browser':
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.5)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))(vitest@4.1.12)
+      '@vitest/browser-playwright':
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.5)(@vitest/browser@4.1.12)(@vitest/coverage-v8@4.1.12)(playwright@1.65.1)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))(vitest@4.1.12)
       solid-js:
         specifier: ^1.9.19
         version: 1.9.19
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+      vite-plugin-solid:
+        specifier: ^2.11.16
+        version: 2.11.16(@testing-library/jest-dom@6.9.1)(solid-js@1.9.19)(supports-color@10.2.2)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.5)(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12)(@vitest/coverage-v8@4.1.12)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))
@@ -169,6 +184,64 @@ importers:
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.5)(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12)(@vitest/coverage-v8@4.1.12)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))
+
+  packages/logos:
+    devDependencies:
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.15
+
+  packages/ui:
+    devDependencies:
+      solid-js:
+        specifier: ^1.9.19
+        version: 1.9.19
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/utils:
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/vfs:
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.5)(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12)(@vitest/coverage-v8@4.1.12)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))
+
+  packages/vfs-solid:
+    dependencies:
+      '@learnrobotics/vfs':
+        specifier: workspace:*
+        version: link:../vfs
+    devDependencies:
+      solid-js:
+        specifier: ^1.9.19
+        version: 1.9.19
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.5)(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12)(@vitest/coverage-v8@4.1.12)(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))
+
+  packages/webassembly/runtime:
+    devDependencies:
+      '@bytecodealliance/jco-transpile':
+        specifier: 0.24.0
+        version: 0.24.0
+
+  packages/webassembly/teavm-compiler:
+    dependencies:
+      '@learnrobotics/bundling':
+        specifier: workspace:*
+        version: link:../../bundling
 
   web:
     dependencies:
@@ -195,10 +268,16 @@ importers:
         version: link:../packages/events
       '@learnrobotics/runtime':
         specifier: workspace:*
-        version: link:../webassembly/runtime
+        version: link:../packages/webassembly/runtime
       '@learnrobotics/teavm-compiler':
         specifier: workspace:*
-        version: link:../webassembly/teavm-compiler
+        version: link:../packages/webassembly/teavm-compiler
+      '@learnrobotics/utils':
+        specifier: workspace:*
+        version: link:../packages/utils
+      '@learnrobotics/vfs':
+        specifier: workspace:*
+        version: link:../packages/vfs
       '@mdx-js/rollup':
         specifier: ^3.1.1
         version: 3.1.1(rollup@4.68.3)(supports-color@10.2.2)
@@ -344,18 +423,6 @@ importers:
       wrangler:
         specifier: ^4.162.0
         version: 4.162.0(@cloudflare/workers-types@5.20261114.1)(@types/node@26.6.6)
-
-  webassembly/runtime:
-    devDependencies:
-      '@bytecodealliance/jco-transpile':
-        specifier: 0.24.0
-        version: 0.24.0
-
-  webassembly/teavm-compiler:
-    dependencies:
-      '@learnrobotics/bundling':
-        specifier: workspace:*
-        version: link:../../packages/bundling
 
 packages:
 
@@ -8457,7 +8524,6 @@ snapshots:
       - msw
       - utf-8-validate
       - vite
-    optional: true
 
   '@vitest/browser-playwright@4.1.12(@types/node@26.6.6)(@vitest/browser@4.1.12)(@vitest/coverage-v8@4.1.12)(playwright@1.65.1)(vite@7.3.8(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))(vitest@4.1.12)':
     dependencies:
@@ -8494,7 +8560,6 @@ snapshots:
       - msw
       - utf-8-validate
       - vite
-    optional: true
 
   '@vitest/browser@4.1.12(@types/node@26.6.6)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(vite@7.3.8(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15))(vitest@4.1.12)':
     dependencies:
@@ -11300,7 +11365,6 @@ snapshots:
       '@testing-library/jest-dom': 6.9.1
     transitivePeerDependencies:
       - supports-color
-    optional: true
 
   vite-plugin-solid@2.11.16(@testing-library/jest-dom@6.9.1)(solid-js@1.9.19)(supports-color@10.2.2)(vite@7.3.8(@types/node@26.6.6)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)):
     dependencies:
