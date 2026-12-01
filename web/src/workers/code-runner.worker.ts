@@ -1,9 +1,12 @@
 /// <reference lib="webworker" />
-import { setLogHook, runClasses } from "~/lib/runtime";
-import { compileJava, type Diagnostic } from "~/lib/teavm";
-import { ensureBundle } from "~/lib/bundles";
+import { compileAndRun, type PipelineHooks } from "~/lib/pipeline";
+import { createBrowserProviders } from "~/lib/providers";
+import type { Diagnostic } from "~/lib/pipeline";
+import type { SourceMap } from "@learnrobotics/vfs";
 
-export type RunRequest = { type: "run"; source: string } | { type: "prefetch" };
+export type RunRequest =
+  | { type: "run"; files: SourceMap; activeFile: string }
+  | { type: "prefetch" };
 
 export type RunEvent =
   | { type: "phase"; phase: "fetching-deps" | "compiling" | "running" }
@@ -20,133 +23,68 @@ export type RunEvent =
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
-setLogHook((message) => {
-  ctx.postMessage({ type: "log", message } satisfies RunEvent);
-});
-
-function pickMainClass(
-  classes: { name: string; bytes: Uint8Array }[],
-  activeFile?: string,
-): string | null {
-  const outers = classes.filter(
-    (c) => c.name.endsWith(".class") && !c.name.includes("$"),
-  );
-  if (outers.length === 0) return null;
-  const toFqcn = (name: string) =>
-    name.replace(/\.class$/, "").replace(/\//g, ".");
-  if (activeFile) {
-    const baseName = activeFile.replace(/.*\//, "").replace(/\.java$/, "");
-    const match = outers.find((c) => {
-      const fqcn = toFqcn(c.name);
-      const simple = fqcn.includes(".")
-        ? fqcn.slice(fqcn.lastIndexOf(".") + 1)
-        : fqcn;
-      return simple === baseName;
-    });
-    if (match) return toFqcn(match.name);
-  }
-  return toFqcn(outers[0].name);
+function post(event: RunEvent): void {
+  ctx.postMessage(event);
 }
 
-async function fetchDeps(): Promise<{
-  mountPath: string;
-  classpath: string[];
-} | null> {
-  ctx.postMessage({
-    type: "phase",
-    phase: "fetching-deps",
-  } satisfies RunEvent);
-  try {
-    const jdk = await ensureBundle("jdk", {
-      onProgress: (received, total) =>
-        ctx.postMessage({
-          type: "deps-progress",
-          received,
-          total,
-        } satisfies RunEvent),
-    });
-    ctx.postMessage({ type: "deps-ready" } satisfies RunEvent);
-    return jdk;
-  } catch (err) {
-    ctx.postMessage({
-      type: "error",
-      stage: "fetch-deps",
-      message: err instanceof Error ? err.message : String(err),
-    } satisfies RunEvent);
-    return null;
-  }
+function makeHooks(): PipelineHooks {
+  return {
+    onPhase: (phase) => {
+      if (phase === "deps-ready") {
+        post({ type: "deps-ready" });
+        return;
+      }
+      post({ type: "phase", phase });
+    },
+    onLog: (message) => post({ type: "log", message }),
+  };
 }
 
 ctx.addEventListener("message", async (event: MessageEvent<RunRequest>) => {
   const req = event.data;
   if (!req) return;
 
+  const providers = createBrowserProviders({
+    onDepsProgress: (received, total) =>
+      post({ type: "deps-progress", received, total }),
+  });
+
   if (req.type === "prefetch") {
-    await fetchDeps();
+    post({ type: "phase", phase: "fetching-deps" });
+    try {
+      await providers.jdkPreopen();
+      post({ type: "deps-ready" });
+    } catch (err) {
+      post({
+        type: "error",
+        stage: "fetch-deps",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
     return;
   }
 
   if (req.type !== "run") return;
 
-  const jdk = await fetchDeps();
-  if (!jdk) return;
-
   try {
-    ctx.postMessage({ type: "phase", phase: "compiling" } satisfies RunEvent);
-    const compiled = await compileJava(req.files);
-    if (!compiled.ok) {
-      ctx.postMessage({
-        type: "diagnostics",
-        diagnostics: compiled.diagnostics,
-      } satisfies RunEvent);
-      ctx.postMessage({
-        type: "error",
-        stage: "compile",
-        message:
-          compiled.diagnostics
-            .map(
-              (d) =>
-                `${d.fileName}:${d.lineNumber}${d.columnNumber ? ":" + d.columnNumber : ""} ${d.severity}: ${d.message}`,
-            )
-            .join("\n") || "compile failed (no diagnostics)",
-      } satisfies RunEvent);
+    const result = await compileAndRun(
+      { files: req.files, activeFile: req.activeFile },
+      providers,
+      makeHooks(),
+    );
+    if (result.ok) {
+      post({ type: "done", ok: true });
       return;
     }
-
-    const mainClass = pickMainClass(compiled.classes, req.activeFile);
-    if (!mainClass) {
-      ctx.postMessage({
-        type: "error",
-        stage: "pick-main",
-        message:
-          "compile ok, but could not find a .class to run. Output: " +
-          compiled.classes.map((c) => c.name).join(", "),
-      } satisfies RunEvent);
-      return;
+    if (result.stage === "compile" && result.diagnostics) {
+      post({ type: "diagnostics", diagnostics: result.diagnostics });
     }
-
-    ctx.postMessage({ type: "phase", phase: "running" } satisfies RunEvent);
-    const result = await runClasses({
-      javaHome: jdk.mountPath,
-      classpath: jdk.classpath,
-      classes: compiled.classes,
-      mainClass,
-    });
-    if (!result.ok) {
-      ctx.postMessage({
-        type: "error",
-        stage: "run",
-        message: result.error,
-      } satisfies RunEvent);
-      return;
-    }
-
-    ctx.postMessage({ type: "done", ok: true } satisfies RunEvent);
+    post({ type: "error", stage: result.stage, message: result.error });
   } catch (err) {
-    ctx.postMessage({
+    post({
       type: "error",
       stage: "unknown",
       message: err instanceof Error ? err.message : String(err),
-    } satisfies RunEvent);
+    });
   }
 });

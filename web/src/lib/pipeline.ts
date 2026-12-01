@@ -1,19 +1,21 @@
 // Provider-driven implementation of the playground pipeline: TeaVM javac
-// compiles Java source, the compiled classes are handed to ristretto_vm via
-// a preopen-mounted JDK bundle, and stdout is streamed back as log lines.
+// compiles Java source, the compiled classes run under ristretto_vm with a
+// JDK mounted as a WASI preopen, and stdout streams through the onLog hook.
 //
-// This mirrors what web/src/workers/code-runner.worker.ts does end-to-end,
-// but sources every byte through caller-supplied providers so the same
-// pipeline runs under Node (test harness) and the browser worker. The
-// browser worker currently has its own copy; a follow-up can collapse it
-// into this module.
-//
-// All WASI filesystem interactions assume preview2-shim's browser
-// (in-memory) variant. Node tests force that via `resolve.conditions:
-// ["browser"]` so the preopen tree shape matches the browser code path.
+// Each compileAndRun builds its own WASIShim with an isolated filesystem +
+// stdio. No module-level preview2-shim state is touched, so two concurrent
+// pipelines (or two environments resolving the shim's submodules twice)
+// don't collide.
 
-import { gunzip, parseTar } from "~/lib/bundles/tar";
-import { stagePreopen } from "~/lib/bundles/stage";
+import { WASIShim } from "@bytecodealliance/preview2-shim/instantiation";
+import {
+  InMemoryFilesystemAdapter,
+  createFilesystem,
+} from "@bytecodealliance/preview2-shim/filesystem";
+import { instantiate as instantiateRistretto } from "@learnrobotics/runtime";
+import { load as loadTeavm } from "@learnrobotics/teavm-compiler/compiler.wasm-runtime.js";
+import type { SourceMap } from "@learnrobotics/vfs";
+import type { FsNode } from "~/lib/bundles/stage";
 
 export type CompiledClass = { name: string; bytes: Uint8Array };
 
@@ -32,14 +34,38 @@ export type Providers = {
   // name is one of "runtime.core.wasm", "runtime.core2.wasm",
   // "runtime.core3.wasm".
   ristrettoCore: (name: string) => Promise<WebAssembly.Module>;
-  jdkTarball: () => Promise<Uint8Array>;
+  // Returns the mount path, classpath, and in-memory FS tree for the JDK.
+  // Implementations may cache the tree — it's a plain value passed by
+  // reference to a per-run WASIShim, not shared module state.
+  jdkPreopen: () => Promise<{
+    mountPath: string;
+    classpath: string[];
+    tree: FsNode;
+  }>;
+};
+
+export type PipelinePhase =
+  | "fetching-deps"
+  | "deps-ready"
+  | "compiling"
+  | "running";
+
+export type PipelineHooks = {
+  onPhase?: (phase: PipelinePhase) => void;
+  onLog?: (line: string) => void;
+};
+
+export type PipelineInput = {
+  files: SourceMap;
+  /** Hint for picking the main class when multiple top-level classes exist. */
+  activeFile?: string;
 };
 
 export type PipelineResult =
-  | { ok: true; stdout: string; classes: CompiledClass[] }
+  | { ok: true; stdout: string; classes: CompiledClass[]; mainClass: string }
   | {
       ok: false;
-      stage: "compile" | "run";
+      stage: "compile" | "pick-main" | "run";
       error: string;
       diagnostics?: Diagnostic[];
       stdout: string;
@@ -57,11 +83,9 @@ type TeavmCompiler = {
   getOutputFile(name: string): Int8Array | null;
 };
 
-type TeavmRuntime = {
-  load(bytes: Uint8Array | ArrayBuffer): Promise<{
-    exports: { createCompiler(): TeavmCompiler };
-  }>;
-};
+type TeavmLoad = (
+  bytes: Uint8Array | ArrayBuffer,
+) => Promise<{ exports: { createCompiler(): TeavmCompiler } }>;
 
 type RuntimeRoot = {
   run(
@@ -72,29 +96,53 @@ type RuntimeRoot = {
   ): void;
 };
 
-const JDK_MOUNT = "/bundles/jdk";
-
-function pickMainClass(classes: CompiledClass[]): string | null {
-  const outer = classes.find(
+function pickMainClass(
+  classes: CompiledClass[],
+  activeFile?: string,
+): string | null {
+  const outers = classes.filter(
     (c) => c.name.endsWith(".class") && !c.name.includes("$"),
   );
-  if (!outer) return null;
-  return outer.name.replace(/\.class$/, "").replace(/\//g, ".");
+  if (outers.length === 0) return null;
+  const toFqcn = (name: string) =>
+    name.replace(/\.class$/, "").replace(/\//g, ".");
+  if (activeFile) {
+    const baseName = activeFile.replace(/.*\//, "").replace(/\.java$/, "");
+    const match = outers.find((c) => {
+      const fqcn = toFqcn(c.name);
+      const simple = fqcn.includes(".")
+        ? fqcn.slice(fqcn.lastIndexOf(".") + 1)
+        : fqcn;
+      return simple === baseName;
+    });
+    if (match) return toFqcn(match.name);
+  }
+  return toFqcn(outers[0].name);
 }
 
-async function compileSource(
+async function compileSources(
   providers: Providers,
-  source: string,
+  files: SourceMap,
 ): Promise<
   | { ok: true; classes: CompiledClass[] }
   | { ok: false; diagnostics: Diagnostic[]; error: string }
 > {
-  const [{ load }, wasmBytes, sdkBytes] = await Promise.all([
-    import("@learnrobotics/teavm-compiler/compiler.wasm-runtime.js") as Promise<TeavmRuntime>,
+  const javaEntries = Object.entries(files).filter(([name]) =>
+    name.endsWith(".java"),
+  );
+  if (javaEntries.length === 0) {
+    return {
+      ok: false,
+      diagnostics: [],
+      error: "no .java sources to compile",
+    };
+  }
+
+  const [wasmBytes, sdkBytes] = await Promise.all([
     providers.teavmWasm(),
     providers.teavmSdk(),
   ]);
-  const teavm = await load(wasmBytes);
+  const teavm = await (loadTeavm as TeavmLoad)(wasmBytes);
   const compiler = teavm.exports.createCompiler();
   const sdk =
     sdkBytes instanceof Uint8Array ? sdkBytes : new Uint8Array(sdkBytes);
@@ -115,7 +163,9 @@ async function compileSource(
   compiler.clearSourceFiles();
   compiler.clearInputClassFiles();
   compiler.clearOutputFiles();
-  compiler.addSourceFile("Main.java", source);
+  for (const [name, content] of javaEntries) {
+    compiler.addSourceFile(name, content);
+  }
 
   const ok = compiler.compile();
   if (!ok) {
@@ -141,54 +191,50 @@ async function compileSource(
   return { ok: true, classes };
 }
 
-async function stageJdk(providers: Providers): Promise<void> {
-  const compressed = await providers.jdkTarball();
-  const unpacked = await gunzip(compressed);
-  const files = parseTar(unpacked);
-  await stagePreopen(JDK_MOUNT, files);
-}
-
-async function instantiateRuntime(
-  providers: Providers,
-  onLogLine: (line: string) => void,
-): Promise<RuntimeRoot> {
-  const [{ instantiate }, { WASIShim }, cli] = await Promise.all([
-    import("@learnrobotics/runtime"),
-    import("@bytecodealliance/preview2-shim/instantiation"),
-    import("@bytecodealliance/preview2-shim/cli"),
-  ]);
-  (
-    cli as unknown as { _setStdout: (h: (line: string) => void) => void }
-  )._setStdout(onLogLine);
-  (
-    cli as unknown as { _setStderr: (h: (line: string) => void) => void }
-  )._setStderr(onLogLine);
-  const imports = {
-    ...new WASIShim().getImportObject(),
-    "learnrobotics:runtime/host": {
-      log: onLogLine,
-    },
+// Replicates preview2-shim's internal consoleStream: assembles the
+// wasm-emitted byte stream into whole lines and forwards each line to a
+// writer. Not exported from the shim, so we duplicate it here — small,
+// self-contained, and lets us pass a per-invocation writer into WASIShim
+// instead of mutating cli.js's module-level handler.
+function lineBufferedStream(writeLine: (line: string) => void) {
+  const decoder = new TextDecoder();
+  let pending = "";
+  const emit = () => {
+    const lines = pending.split("\n");
+    pending = lines.pop() ?? "";
+    for (const line of lines) {
+      writeLine(line.endsWith("\r") ? line.slice(0, -1) : line);
+    }
   };
-  return (await instantiate(
-    ((name: string) => providers.ristrettoCore(name)) as never,
-    imports as never,
-  )) as RuntimeRoot;
+  const flush = () => {
+    pending += decoder.decode();
+    if (pending) writeLine(pending);
+    pending = "";
+  };
+  return {
+    write(contents: Uint8Array) {
+      pending += decoder.decode(contents, { stream: true });
+      emit();
+    },
+    flush,
+    blockingFlush() {
+      flush();
+    },
+    drop: flush,
+  };
 }
 
 export async function compileAndRun(
-  source: string,
+  input: PipelineInput,
   providers: Providers,
-  mainClassOverride?: string,
+  hooks?: PipelineHooks,
 ): Promise<PipelineResult> {
-  const stdoutLines: string[] = [];
-  const captureLine = (line: string) => {
-    // Rust tracing-subscriber emits JSON log lines; those are internal
-    // diagnostics, not program stdout. Keep the rest.
-    if (line.startsWith("{") && line.includes('"level"')) return;
-    stdoutLines.push(line);
-  };
+  hooks?.onPhase?.("fetching-deps");
+  const jdk = await providers.jdkPreopen();
+  hooks?.onPhase?.("deps-ready");
 
-  const compile = await compileSource(providers, source);
+  hooks?.onPhase?.("compiling");
+  const compile = await compileSources(providers, input.files);
   if (!compile.ok) {
     return {
       ok: false,
@@ -199,16 +245,58 @@ export async function compileAndRun(
     };
   }
 
-  const mainClass =
-    mainClassOverride ?? pickMainClass(compile.classes) ?? "Main";
+  const mainClass = pickMainClass(compile.classes, input.activeFile);
+  if (!mainClass) {
+    return {
+      ok: false,
+      stage: "pick-main",
+      error:
+        "compile ok, but could not find a .class to run. Output: " +
+        compile.classes.map((c) => c.name).join(", "),
+      stdout: "",
+    };
+  }
 
-  await stageJdk(providers);
-  const runtime = await instantiateRuntime(providers, captureLine);
+  hooks?.onPhase?.("running");
+  const stdoutLines: string[] = [];
+  const onLine = (line: string) => {
+    // Rust tracing-subscriber emits JSON log lines; those are internal
+    // diagnostics, not program stdout. Keep the rest.
+    if (line.startsWith("{") && line.includes('"level"')) return;
+    stdoutLines.push(line);
+    hooks?.onLog?.(line);
+  };
+
+  // Construct the filesystem explicitly so WASIShim takes it as-is on the
+  // `filesystem` field instead of calling `defaultFilesystem.createFilesystem`
+  // itself. Under vitest/Node, WASIShim's internal `import * as wasi from
+  // "@bytecodealliance/preview2-shim"` is loaded by Node without vitest's
+  // transform, so the shim's own default picks the nodejs/* variant (host
+  // paths) even when our aliases force our *direct* imports to browser/*.
+  // Passing a ready-made in-memory filesystem sidesteps that entirely —
+  // and keeps each run with its own disposable preopen.
+  const filesystem = createFilesystem({
+    adapter: new InMemoryFilesystemAdapter(),
+    preopens: { [jdk.mountPath]: jdk.tree },
+  });
+  const shim = new WASIShim({
+    filesystem,
+    stdout: lineBufferedStream(onLine),
+    stderr: lineBufferedStream(onLine),
+  } as never);
+  const imports = {
+    ...shim.getImportObject(),
+    "learnrobotics:runtime/host": { log: onLine },
+  };
+  const runtime = (await instantiateRistretto(
+    ((name: string) => providers.ristrettoCore(name)) as never,
+    imports as never,
+  )) as RuntimeRoot;
 
   try {
     runtime.run(
-      JDK_MOUNT,
-      [],
+      jdk.mountPath,
+      jdk.classpath,
       compile.classes.map((c) => [c.name, c.bytes]),
       mainClass,
     );
@@ -221,5 +309,10 @@ export async function compileAndRun(
     };
   }
 
-  return { ok: true, stdout: stdoutLines.join("\n"), classes: compile.classes };
+  return {
+    ok: true,
+    stdout: stdoutLines.join("\n"),
+    classes: compile.classes,
+    mainClass,
+  };
 }

@@ -1,7 +1,7 @@
 // End-to-end integration test for the TeaVM → JDK → ristretto pipeline,
-// running outside the browser. Uses preview2-shim's browser variant (via
-// resolve.conditions=["browser"] in vitest.pipeline.config.ts) so we're
-// exercising the exact code path the playground worker uses.
+// running outside the browser. The pipeline no longer depends on any
+// module-level preview2-shim state, so Node + vitest hits the same code
+// path as the browser worker without alias tricks.
 //
 // First run downloads the real JDK tarball (~140MB) into
 // web/.cache/bundles/. Keep the warm cache around between runs; cold
@@ -12,10 +12,11 @@ import { describe, it, expect, beforeAll } from "vitest";
 
 import { compileAndRun, type Providers } from "~/lib/pipeline";
 import {
-  readJdkTarball,
-  readRistrettoCore,
   readTeavmSdk,
   readTeavmWasm,
+  readRistrettoCore,
+  readJdkTarball,
+  jdkPreopenFixture,
 } from "./fixtures/jdk-cache";
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -25,7 +26,7 @@ let providers: Providers;
 beforeAll(async () => {
   // Warm every byte source up front so the first test doesn't eat the
   // download alone. Each helper caches to disk.
-  const [teavm, sdk, jdk] = await Promise.all([
+  const [teavm, sdk] = await Promise.all([
     readTeavmWasm(),
     readTeavmSdk(),
     readJdkTarball(),
@@ -34,7 +35,7 @@ beforeAll(async () => {
     teavmWasm: async () => teavm,
     teavmSdk: async () => sdk,
     ristrettoCore: readRistrettoCore,
-    jdkTarball: async () => jdk,
+    jdkPreopen: jdkPreopenFixture,
   };
 }, TEST_TIMEOUT_MS);
 
@@ -42,17 +43,26 @@ describe("playground pipeline", () => {
   it(
     "compiles and runs a hello-world program",
     async () => {
-      const source = `class Main {
+      const result = await compileAndRun(
+        {
+          files: {
+            "Main.java": `class Main {
   public static void main(String[] args) {
     System.out.println("Hello, robot!");
   }
 }
-`;
-      const result = await compileAndRun(source, providers);
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.stdout).toContain("Hello, robot!");
+`,
+          },
+        },
+        providers,
+      );
+      if (!result.ok) {
+        throw new Error(
+          `stage=${result.stage} error=${result.error} stdout=${result.stdout}`,
+        );
       }
+      expect(result.stdout).toContain("Hello, robot!");
+      expect(result.mainClass).toBe("Main");
     },
     TEST_TIMEOUT_MS,
   );
@@ -60,13 +70,19 @@ describe("playground pipeline", () => {
   it(
     "surfaces compile diagnostics for broken source",
     async () => {
-      const source = `class Main {
+      const result = await compileAndRun(
+        {
+          files: {
+            "Main.java": `class Main {
   public static void main(String[] args) {
     System.out.println("missing semicolon")
   }
 }
-`;
-      const result = await compileAndRun(source, providers);
+`,
+          },
+        },
+        providers,
+      );
       expect(result.ok).toBe(false);
       if (!result.ok) {
         expect(result.stage).toBe("compile");
@@ -79,20 +95,36 @@ describe("playground pipeline", () => {
   );
 
   it(
-    "surfaces a run-stage error when main class is missing",
+    "picks the active file's class as main when multiple exist",
     async () => {
-      const source = `class Other {
+      const result = await compileAndRun(
+        {
+          files: {
+            "Helper.java": `class Helper {
   public static void main(String[] args) {
-    System.out.println("nope");
+    System.out.println("from helper");
   }
 }
-`;
-      const result = await compileAndRun(source, providers, "Main");
-      expect(result.ok).toBe(false);
+`,
+            "Main.java": `class Main {
+  public static void main(String[] args) {
+    System.out.println("from main");
+  }
+}
+`,
+          },
+          activeFile: "Main.java",
+        },
+        providers,
+      );
       if (!result.ok) {
-        expect(result.stage).toBe("run");
-        expect(result.error.length).toBeGreaterThan(0);
+        throw new Error(
+          `stage=${result.stage} error=${result.error} stdout=${result.stdout}`,
+        );
       }
+      expect(result.mainClass).toBe("Main");
+      expect(result.stdout).toContain("from main");
+      expect(result.stdout).not.toContain("from helper");
     },
     TEST_TIMEOUT_MS,
   );
