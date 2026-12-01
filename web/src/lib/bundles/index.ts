@@ -1,7 +1,7 @@
 import { logger } from "~/lib/logger";
 import { fetchBundleBytes, type FetchOptions } from "~/lib/bundles/fetch";
 import { BUNDLES, type BundleName } from "~/lib/bundles/manifest";
-import { stagePreopen } from "~/lib/bundles/stage";
+import { buildPreopenTree, type FsNode } from "~/lib/bundles/stage";
 import { gunzip, parseTar } from "~/lib/bundles/tar";
 
 export { BUNDLES } from "~/lib/bundles/manifest";
@@ -9,19 +9,24 @@ export type { BundleName } from "~/lib/bundles/manifest";
 
 const log = logger.child({ scope: "bundles" });
 
-export type EnsureBundleResult = {
+export type BundlePreopen = {
   mountPath: string;
   classpath: string[];
+  tree: FsNode;
 };
 
-const inflight = new Map<BundleName, Promise<EnsureBundleResult>>();
+const inflight = new Map<BundleName, Promise<BundlePreopen>>();
+const cached = new Map<BundleName, BundlePreopen>();
 
 export function ensureBundle(
   name: BundleName,
   options?: FetchOptions,
-): Promise<EnsureBundleResult> {
+): Promise<BundlePreopen> {
+  const hit = cached.get(name);
+  if (hit) return Promise.resolve(hit);
   const existing = inflight.get(name);
   if (existing) return existing;
+
   const p = (async () => {
     const entry = BUNDLES[name];
     const t0 = performance.now();
@@ -39,6 +44,7 @@ export function ensureBundle(
     const t1 = performance.now();
     const unpacked = await gunzip(compressed);
     const files = parseTar(unpacked);
+    const tree = buildPreopenTree(files);
     log.debug(
       {
         name,
@@ -46,16 +52,18 @@ export function ensureBundle(
         unpackedBytes: unpacked.length,
         ms: Math.round(performance.now() - t1),
       },
-      "bundle extracted",
+      "bundle tree built",
     );
 
-    await stagePreopen(entry.mountPath, files);
-    log.info({ name, mountPath: entry.mountPath }, "bundle staged");
-
-    return {
+    const result: BundlePreopen = {
       mountPath: entry.mountPath,
-      classpath: entry.classpathJars.map((jar) => `${entry.mountPath}/${jar}`),
+      classpath: entry.classpathJars.map(
+        (jar) => `${entry.mountPath}/${jar}`,
+      ),
+      tree,
     };
+    cached.set(name, result);
+    return result;
   })();
   inflight.set(name, p);
   p.catch(() => inflight.delete(name));

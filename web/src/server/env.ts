@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import type { Environment } from "@learnrobotics/utils/environment";
 
 export type Bindings = {
   DB: D1Database;
@@ -9,7 +10,7 @@ export type Bindings = {
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;
   ADMIN_GITHUB_USER_ID?: string;
-  ENVIRONMENT?: "development" | "preview" | "alpha";
+  ENVIRONMENT?: Environment;
   R2_ACCOUNT_ID: string;
   R2_ACCESS_KEY_ID: string;
   R2_SECRET_ACCESS_KEY: string;

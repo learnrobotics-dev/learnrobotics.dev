@@ -1,16 +1,16 @@
 import { and, eq, lt } from "drizzle-orm";
 import { getDb, user } from "@learnrobotics/db/server";
+import { getEnvironment } from "@learnrobotics/utils/environment";
 import { getEnv } from "./env";
 import { logger } from "~/lib/logger";
 
 const log = logger.child({ scope: "cleanup" });
 
 // How long an anonymous user can sit idle before the cron deletes it.
-// Dev gets a tight window so you can watch the job work; prod keeps a month
-// so anons who come back the next week don't lose state.
+// Dev/preview get a tight window so you can watch the job work; prod keeps
+// a month so anons who come back the next week don't lose state.
 function anonymousTtlMs(): number {
-  const envName = getEnv().ENVIRONMENT;
-  if (envName === "development" || envName === "preview") {
+  if (getEnvironment(getEnv()) !== "production") {
     return 60 * 60 * 1000; // 1 hour
   }
   return 30 * 24 * 60 * 60 * 1000; // 30 days

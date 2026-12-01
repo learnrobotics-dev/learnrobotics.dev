@@ -1,14 +1,14 @@
-// Convert the flat {path, bytes}[] from the tar into the nested `fileData`
-// tree preview2-shim's InMemoryFilesystemAdapter expects, then wire it in as
-// a preopen at the bundle's mount path. The adapter is the thing ristretto's
-// wasi:filesystem calls resolve against — writing here is how ristretto
-// "sees" the JDK on disk.
+// Shape the flat {path, bytes}[] from the tar into the nested `fileData`
+// tree preview2-shim's InMemoryFilesystemAdapter expects. The tree is a
+// plain value — callers hand it to `new WASIShim({ browserFilesystem: {
+// preopens: { [mountPath]: tree } } })` so each shim instance owns an
+// isolated filesystem with no module-level state to collide on.
 
 import type { TarFile } from "~/lib/bundles/tar";
 
 type FileData = { source: Uint8Array };
 type DirData = { dir: Record<string, FileData | DirData> };
-type FsNode = FileData | DirData;
+export type FsNode = FileData | DirData;
 
 function emptyDir(): DirData {
   return { dir: {} };
@@ -33,7 +33,7 @@ function placeFile(root: DirData, pathParts: string[], bytes: Uint8Array) {
   node.dir[leaf] = { source: bytes };
 }
 
-function buildTree(files: TarFile[]): DirData {
+export function buildPreopenTree(files: TarFile[]): DirData {
   const root = emptyDir();
   for (const { path, bytes } of files) {
     const parts = path.split("/").filter(Boolean);
@@ -41,26 +41,4 @@ function buildTree(files: TarFile[]): DirData {
     placeFile(root, parts, bytes);
   }
   return root;
-}
-
-const staged = new Set<string>();
-
-/** Mount an already-extracted tar as a preopen in the WASI virtual FS. */
-export async function stagePreopen(
-  mountPath: string,
-  files: TarFile[],
-): Promise<void> {
-  if (staged.has(mountPath)) return;
-  const tree = buildTree(files);
-  const { _addPreopen } =
-    (await import("@bytecodealliance/preview2-shim/filesystem")) as unknown as {
-      _addPreopen: (path: string, data: FsNode) => void;
-    };
-  _addPreopen(mountPath, tree);
-  staged.add(mountPath);
-}
-
-/** For tests: forget prior stagings so a fresh module graph can re-stage. */
-export function _resetStaged(): void {
-  staged.clear();
 }
