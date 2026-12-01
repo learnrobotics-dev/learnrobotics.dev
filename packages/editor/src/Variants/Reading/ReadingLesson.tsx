@@ -10,7 +10,7 @@ import type { EventDispatcher, ReplayEvent } from "@learnrobotics/events";
 import {
   CitationsProvider,
   CitationList,
-} from "@learnrobotics/content/components/Citation";
+} from "@learnrobotics/ui";
 import { useCompletion } from "@learnrobotics/content/completion";
 import { HighlightOverlay, ReplayControls } from "../../Panels";
 import {

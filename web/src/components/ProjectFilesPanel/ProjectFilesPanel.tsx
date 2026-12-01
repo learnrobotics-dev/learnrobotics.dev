@@ -5,7 +5,7 @@ import {
   TreeNode,
   generateDirectoryTree,
   type FileTreeAction,
-} from "~/components/FileTree";
+} from "@learnrobotics/ui";
 
 /**
  * Playground file panel: builds a TreeNode view of the current virtual FS

@@ -42,7 +42,7 @@ import { getRecording } from "~/server/recordings";
 import { loadQuizState, saveQuizAttempt } from "~/server/quizzes";
 import { ensureUserBoundProject } from "~/server/projects";
 import { ProjectPersist } from "~/components/StarterPicker";
-import { AutosaveIndicator } from "~/components/AutosaveIndicator";
+import { AutosaveIndicator } from "@learnrobotics/ui";
 import { EditorActionsMenu } from "~/components/EditorActionsMenu";
 import { ProjectFilesPanel } from "~/components/ProjectFilesPanel/ProjectFilesPanel";
 import { TopBar } from "~/components/TopBar/TopBar";

@@ -9,11 +9,7 @@
     "./define": "./lib/define.ts",
     "./placement": "./lib/placement.ts",
     "./index-builder": "./lib/index-builder.ts",
-    "./components/LoremIpsum": "./lib/components/LoremIpsum/LoremIpsum.tsx",
-    "./components/Citation": "./lib/components/Citation/Citation.tsx",
-    "./components/Note": "./lib/components/Note/Note.tsx",
     "./components/MarkCompletion": "./lib/components/MarkCompletion/MarkCompletion.tsx",
-    "./components/HoverCard": "./lib/components/HoverCard/HoverCard.tsx",
     "./completion": "./lib/completion.ts"
   },
   "scripts": {
@@ -24,10 +20,9 @@
   },
   "dependencies": {
     "@learnrobotics/editor": "workspace:*",
+    "@learnrobotics/ui": "workspace:*",
     "chart.js": "^4.6.1",
-    "solid-icons": "catalog:",
-    "solid-tippy": "^0.2.1",
-    "tippy.js": "^6.3.7"
+    "solid-icons": "catalog:"
   },
   "devDependencies": {
     "solid-js": "^1.9.19",

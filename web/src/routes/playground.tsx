@@ -20,7 +20,7 @@ import {
 } from "~/components/StarterPicker";
 import { createCodeRunnerWorker } from "~/workers/create-code-runner-worker";
 import { getUserProject } from "~/server/projects";
-import { AutosaveIndicator } from "~/components/AutosaveIndicator";
+import { AutosaveIndicator } from "@learnrobotics/ui";
 import { ProjectFilesPanel } from "~/components/ProjectFilesPanel";
 import { EditorActionsMenu } from "~/components/EditorActionsMenu";
 

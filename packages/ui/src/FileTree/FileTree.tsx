@@ -145,20 +145,20 @@ export function FileTree(props: FileTreeProps) {
         e.preventDefault();
         const idx =
           currentIdx < 0 ? 0 : Math.min(currentIdx + 1, list.length - 1);
-        setFocusedKey(list[idx].node.key);
-        if (props.selectedKey === undefined)
-          setInternalSelected(list[idx].node.key);
-        props.onSelect?.(list[idx].node);
+        const row = list[idx]!;
+        setFocusedKey(row.node.key);
+        if (props.selectedKey === undefined) setInternalSelected(row.node.key);
+        props.onSelect?.(row.node);
         break;
       }
       case "ArrowUp": {
         e.preventDefault();
         const idx =
           currentIdx < 0 ? list.length - 1 : Math.max(currentIdx - 1, 0);
-        setFocusedKey(list[idx].node.key);
-        if (props.selectedKey === undefined)
-          setInternalSelected(list[idx].node.key);
-        props.onSelect?.(list[idx].node);
+        const row = list[idx]!;
+        setFocusedKey(row.node.key);
+        if (props.selectedKey === undefined) setInternalSelected(row.node.key);
+        props.onSelect?.(row.node);
         break;
       }
       case "ArrowRight": {
@@ -192,16 +192,18 @@ export function FileTree(props: FileTreeProps) {
       }
       case "Home": {
         e.preventDefault();
-        setFocusedKey(list[0].node.key);
+        const first = list[0]!;
+        setFocusedKey(first.node.key);
         if (props.selectedKey === undefined)
-          setInternalSelected(list[0].node.key);
+          setInternalSelected(first.node.key);
         break;
       }
       case "End": {
         e.preventDefault();
-        setFocusedKey(list[list.length - 1].node.key);
+        const last = list[list.length - 1]!;
+        setFocusedKey(last.node.key);
         if (props.selectedKey === undefined)
-          setInternalSelected(list[list.length - 1].node.key);
+          setInternalSelected(last.node.key);
         break;
       }
       case "Enter": {

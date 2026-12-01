@@ -1,6 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { AiOutlineRight } from "solid-icons/ai/AiOutlineRight";
-import { StatusIcon } from "~/components/StatusIcon/StatusIcon";
+import { StatusIcon } from "@learnrobotics/ui";
 import type {
   IndexedChapter,
   IndexedLesson,

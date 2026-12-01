@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { FIRST, FirstCopyright } from "~/components/FIRST/FIRST";
+import { FIRST, FirstCopyright } from "@learnrobotics/ui";
 import { TopBar } from "~/components/TopBar/TopBar";
 import ccLicense from "../../../LICENSES/CC-BY-NC-SA-4.0.txt?raw";
 import mit0License from "../../../LICENSES/MIT-0.txt?raw";

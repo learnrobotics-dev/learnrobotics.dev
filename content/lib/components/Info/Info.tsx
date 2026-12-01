@@ -1,6 +1,6 @@
 import { Show, type JSX } from "solid-js";
 import { AiOutlineInfoCircle } from "solid-icons/ai/AiOutlineInfoCircle";
-import { HoverCard } from "../HoverCard/HoverCard";
+import { HoverCard } from "@learnrobotics/ui";
 
 export function Info(props: { title?: string; children: JSX.Element }) {
   return (

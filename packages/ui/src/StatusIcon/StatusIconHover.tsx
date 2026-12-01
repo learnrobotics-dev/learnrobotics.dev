@@ -1,7 +1,6 @@
 import { Show } from "solid-js";
-import { HoverCard } from "@learnrobotics/content/components/HoverCard";
-import { StatusIcon } from "./StatusIcon";
-import type { LessonStatus } from "~/lib/content";
+import { HoverCard } from "../HoverCard/HoverCard";
+import { StatusIcon, type LessonStatus } from "./StatusIcon";
 
 function fmt(ms: number): string {
   return new Date(ms).toLocaleDateString(undefined, {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { ReadingLesson } from "@learnrobotics/editor";
 import { Opinion } from "@learnrobotics/editor/mdx";
-import { LoremIpsum } from "@learnrobotics/content/components/LoremIpsum";
+import { LoremIpsum } from "@learnrobotics/ui";
 
 function Body() {
   return (

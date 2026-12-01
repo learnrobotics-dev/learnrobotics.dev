@@ -7,8 +7,8 @@ import type {
   IndexedUnit,
   LessonStatus,
 } from "~/lib/content";
-import { useModal } from "~/components/ModalManager/ModalManager";
-import { StatusIcon, statusLabel } from "~/components/StatusIcon/StatusIcon";
+import { useModal } from "@learnrobotics/ui";
+import { StatusIcon, statusLabel } from "@learnrobotics/ui";
 import { localizeHref } from "~/paraglide/runtime";
 
 export type BreadcrumbCrumbs = {
