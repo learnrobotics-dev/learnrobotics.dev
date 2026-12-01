@@ -20,7 +20,7 @@ export function generateDirectoryTree(
     const parts = pathStr.split("/");
     let current = rootNode;
     for (let i = 0; i < parts.length; i++) {
-      const name = parts[i];
+      const name = parts[i]!;
       let child = current.children.find((c) => c.name === name);
       if (child === undefined && i < parts.length - 1) {
         currentKey += 1;
@@ -39,13 +39,13 @@ export function generateDirectoryTree(
     if (parts.length === 1) {
       currentKey += 1;
       current.children.push(
-        new TreeNode(`${currentKey}`, parts[0], false, current),
+        new TreeNode(`${currentKey}`, parts[0]!, false, current),
       );
       continue;
     }
 
     for (let i = 0; i < parts.length; i++) {
-      const name = parts[i];
+      const name = parts[i]!;
       const isLast = i === parts.length - 1;
       const child = current.children.find((c) => c.name === name);
       if (child === undefined && isLast) {

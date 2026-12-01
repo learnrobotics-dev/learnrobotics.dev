@@ -15,7 +15,7 @@ import {
 import { getSession } from "~/server/session";
 import { ErrorPage } from "~/components/ErrorPage/ErrorPage";
 import { MonacoPrismStyle } from "~/components/MonacoPrismStyle/MonacoPrismStyle";
-import { ModalProvider } from "~/components/ModalManager/ModalManager";
+import { ModalProvider } from "@learnrobotics/ui";
 import {
   EnvironmentProvider,
   type Environment,

@@ -33,6 +33,7 @@
     "@learnrobotics/events": "workspace:*",
     "@learnrobotics/runtime": "workspace:*",
     "@learnrobotics/teavm-compiler": "workspace:*",
+    "@learnrobotics/ui": "workspace:*",
     "@learnrobotics/utils": "workspace:*",
     "@learnrobotics/vfs": "workspace:*",
     "@mdx-js/rollup": "^3.1.1",

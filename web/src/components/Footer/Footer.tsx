@@ -1,4 +1,4 @@
-import { FirstCopyright } from "~/components/FIRST/FIRST";
+import { FirstCopyright } from "@learnrobotics/ui";
 import { localizeHref } from "~/paraglide/runtime";
 
 export function Footer() {

@@ -1,8 +1,66 @@
+/// <reference path="./env.d.ts" />
 // @learnrobotics/ui — headless UI primitives.
 //
-// Rule: components here take data as props and return JSX. No context reads,
-// no server calls, no router or auth imports. Layout and app wiring stay in
-// web/ and content/.
-//
-// Intentionally empty — components land here as they're ported.
-export {};
+// Rule (see CLAUDE.md): components here take data as props and return JSX.
+// No context reads, no server calls, no router/auth imports. Layout wiring
+// and app-specific chrome stay in web/ (or content/).
+
+export {
+  ActionsMenu,
+  type ActionsMenuItem,
+  type ActionsMenuProps,
+} from "./ActionsMenu/ActionsMenu";
+export { AutosaveIndicator } from "./AutosaveIndicator/AutosaveIndicator";
+export { Code, type CodeLanguage } from "./Code/Code";
+export {
+  FileTree,
+  type FileTreeProps,
+  collectAllDirectoryKeys,
+} from "./FileTree/FileTree";
+export {
+  TreeNode,
+  type FileTreeAction,
+} from "./FileTree/types";
+export {
+  generateDirectoryTree,
+  flattenVisible,
+  type VisibleRow,
+} from "./FileTree/treeUtils";
+export { getFileIconClass } from "./FileTree/fileIcons";
+export { directoryListing } from "./FileTree/directoryListing";
+export { FIRST, FirstCopyright } from "./FIRST/FIRST";
+export { Logo } from "./Logo/Logo";
+export { LogoSquare } from "./LogoSquare/LogoSquare";
+export {
+  ModalProvider,
+  useModal,
+  type OverlayAnchor,
+  type OverlayOptions,
+  type OverlayPlacement,
+  type OverlaySize,
+  type OverlayVariant,
+} from "./ModalManager/ModalManager";
+export { TransparencyLogEntry } from "./TransparencyLogEntry/TransparencyLogEntry";
+export {
+  useConfirm,
+  type ConfirmOptions,
+} from "./ConfirmDialog/ConfirmDialog";
+export {
+  StatusIcon,
+  statusLabel,
+  type LessonStatus,
+} from "./StatusIcon/StatusIcon";
+export { StatusIconHover } from "./StatusIcon/StatusIconHover";
+export {
+  Note,
+  type NoteProps,
+  type NoteVariant,
+} from "./Note/Note";
+export {
+  Citation,
+  CitationsProvider,
+  CitationList,
+  type CitationData,
+} from "./Citation/Citation";
+export { HoverCard, type HoverCardProps } from "./HoverCard/HoverCard";
+export { LoremIpsum } from "./LoremIpsum/LoremIpsum";

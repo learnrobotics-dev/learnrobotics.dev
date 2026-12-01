@@ -8,7 +8,7 @@ import { MarkdownRenderContext } from "@learnrobotics/editor/mdx";
 import {
   CitationList,
   CitationsProvider,
-} from "@learnrobotics/content/components/Citation";
+} from "@learnrobotics/ui";
 import { requireUser, summarizeSession } from "@learnrobotics/db/data";
 import { findLesson, getContentIndex } from "~/lib/content";
 import { htmlToMarkdown } from "~/lib/html-to-markdown";

@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { FIRST } from "~/components/FIRST/FIRST";
+import { FIRST } from "@learnrobotics/ui";
 import { Footer } from "~/components/Footer/Footer";
-import { Note } from "@learnrobotics/content/components/Note";
+import { Note } from "@learnrobotics/ui";
 import { TopBar } from "~/components/TopBar/TopBar";
-import { TransparencyLogEntry } from "~/components/TransparencyLogEntry/TransparencyLogEntry";
+import { TransparencyLogEntry } from "@learnrobotics/ui";
 
 export const Route = createFileRoute("/ai-transparency")({
   component: AITransparency,
@@ -139,6 +139,43 @@ function AITransparency() {
             </p>
 
             <ul class="space-y-5">
+              <TransparencyLogEntry
+                date="2026-12-01"
+                title="Mass migration of headless components into @learnrobotics/ui."
+              >
+                Moved the shared primitives out of <code>web/src/components</code>{" "}
+                and <code>content/lib/components</code> into the previously-empty{" "}
+                <code>@learnrobotics/ui</code> workspace package: from{" "}
+                <code>web/</code> — <code>ActionsMenu</code>,{" "}
+                <code>AutosaveIndicator</code>, <code>Code</code>,{" "}
+                <code>ConfirmDialog</code>, <code>FileTree</code>,{" "}
+                <code>FIRST</code>, <code>Logo</code>, <code>LogoSquare</code>,{" "}
+                <code>ModalManager</code>, <code>StatusIcon</code>,{" "}
+                <code>StatusIconHover</code>, <code>TransparencyLogEntry</code>;
+                from <code>content/</code> — <code>Note</code>,{" "}
+                <code>Citation</code>, <code>HoverCard</code>,{" "}
+                <code>LoremIpsum</code> (the components both <code>web/</code>{" "}
+                and content lessons import). Rewrote every import site across{" "}
+                <code>web/</code>, <code>content/</code>, and{" "}
+                <code>packages/editor</code> to pull from{" "}
+                <code>@learnrobotics/ui</code>; added{" "}
+                <code>@learnrobotics/ui</code> as a workspace dep of those
+                three. Context-reading wrappers like{" "}
+                <code>ProjectFilesPanel</code>,{" "}
+                <code>EditorActionsMenu</code>, <code>TopBar</code>,{" "}
+                <code>Footer</code>, and lesson-specific components like{" "}
+                <code>MarkCompletion</code> and <code>YouTube</code> stayed
+                where they were — the headless rule from{" "}
+                <code>CLAUDE.md</code> says app-wired components live in{" "}
+                <code>web/</code> (or stay with content) and{" "}
+                <code>packages/ui</code> is for pure props→JSX.{" "}
+                <code>StatusIcon</code>'s <code>LessonStatus</code> is now a
+                local union inside <code>packages/ui</code> instead of
+                reaching into <code>~/lib/content</code>; MDX lesson files
+                had their relative imports rewritten by sed. Stories were
+                written for the components that didn't have one so every
+                moved primitive now has at least one story in Storybook.
+              </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-12-01"
                 title="Three-env split (development/preview/production), shared Environment util, local R2 for dev."

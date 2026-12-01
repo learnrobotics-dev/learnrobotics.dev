@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createJSXDecorator } from "storybook-solidjs-vite";
 import { TopBar } from "./TopBar";
-import { ModalProvider } from "~/components/ModalManager/ModalManager";
+import { ModalProvider } from "@learnrobotics/ui";
 import type {
   ContentIndex,
   IndexedChapter,

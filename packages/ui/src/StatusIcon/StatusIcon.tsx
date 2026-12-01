@@ -1,7 +1,8 @@
 import { Switch, Match } from "solid-js";
 import { AiFillCheckCircle } from "solid-icons/ai/AiFillCheckCircle";
 import { AiOutlineCheckCircle } from "solid-icons/ai/AiOutlineCheckCircle";
-import type { LessonStatus } from "~/lib/content";
+
+export type LessonStatus = "todo" | "in-progress" | "done" | "placement-passed";
 
 export function StatusIcon(props: { status: LessonStatus; class?: string }) {
   const base = () => `shrink-0 text-base ${props.class ?? ""}`;

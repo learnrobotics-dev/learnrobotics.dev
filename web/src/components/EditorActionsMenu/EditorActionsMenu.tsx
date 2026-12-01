@@ -1,8 +1,7 @@
 import { AiOutlineReload } from "solid-icons/ai/AiOutlineReload";
 import { AiOutlineExport } from "solid-icons/ai/AiOutlineExport";
 import { useCodeRunner } from "@learnrobotics/editor/variants/code-runner";
-import { ActionsMenu } from "~/components/ActionsMenu";
-import { useConfirm } from "~/components/ConfirmDialog";
+import { ActionsMenu, useConfirm } from "@learnrobotics/ui";
 
 export type EditorActionsMenuProps = {
   /** The starter to reset to on Reset to starter. */

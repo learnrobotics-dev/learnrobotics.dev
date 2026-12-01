@@ -24,6 +24,7 @@
   "dependencies": {
     "@learnrobotics/content": "workspace:*",
     "@learnrobotics/events": "workspace:*",
+    "@learnrobotics/ui": "workspace:*",
     "@learnrobotics/vfs": "workspace:*",
     "@learnrobotics/vfs-solid": "workspace:*",
     "@monaco-editor/loader": "^1.7.0",
