@@ -59,11 +59,10 @@ async function ensureCached(kind: string, pin: string): Promise<string> {
 
 function runWrangler(args: readonly string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      "pnpm",
-      ["exec", "wrangler", ...args],
-      { cwd: webRoot(), stdio: "inherit" },
-    );
+    const child = spawn("pnpm", ["exec", "wrangler", ...args], {
+      cwd: webRoot(),
+      stdio: "inherit",
+    });
     child.on("exit", (code) => {
       if (code === 0) resolve();
       else reject(new Error(`wrangler ${args.join(" ")} exited ${code}`));
@@ -109,8 +108,6 @@ export async function seedLocal(): Promise<void> {
     console.log(`  put ${key}`);
     await putLocal(R2_BUCKET, key, file);
     const info = await stat(file);
-    console.log(
-      `  ok (${Math.round(info.size / 1024 / 1024)} MiB staged)`,
-    );
+    console.log(`  ok (${Math.round(info.size / 1024 / 1024)} MiB staged)`);
   }
 }

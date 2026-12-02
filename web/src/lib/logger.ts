@@ -5,21 +5,48 @@ const isDev = import.meta.env.DEV;
 /**
  * Universal logger. Works in Node/workerd (server fns) and in the browser.
  *
- * Output goes to `console.log` as newline-delimited JSON, so piping
- * `pnpm dev` through `pino-pretty` produces coloured, human-readable lines
- * while still giving structured data for prod / log aggregators.
+ * Server side: pino emits newline-delimited JSON on stdout, which the
+ * `pnpm dev` wrapper pipes through pino-pretty for readability. The
+ * `err` key is picked up by pino's standard serializer, so passing
+ * `{ err: errorInstance }` renders the full stack in pretty output.
+ *
+ * Browser side: pino-browser's write hook routes each record to the
+ * matching `console.*` method so DevTools shows warnings/errors with
+ * the right color and expandable stack treatment. Errors deserve
+ * `console.error`, not the generic `console.log` the default emits.
  */
 export const logger = pino({
   level: isDev ? "debug" : "info",
   base: { env: isDev ? "dev" : "prod" },
   browser: {
     asObject: true,
-    write: (o: unknown) => {
-      // eslint-disable-next-line no-console
-      console.log(JSON.stringify(o));
+    write: {
+      fatal: (o: unknown) => emit("error", o),
+      error: (o: unknown) => emit("error", o),
+      warn: (o: unknown) => emit("warn", o),
+      info: (o: unknown) => emit("info", o),
+      debug: (o: unknown) => emit("debug", o),
+      trace: (o: unknown) => emit("debug", o),
     },
   },
 });
+
+// `[scope] msg` as the summary string, then the full record as the
+// second argument so DevTools gives you the collapsible object inspector
+// (and, for records with `.err`, renders the stack with clickable
+// source-map locations).
+function emit(
+  level: "error" | "warn" | "info" | "debug",
+  record: unknown,
+): void {
+  if (!record || typeof record !== "object") {
+    console[level](String(record));
+    return;
+  }
+  const r = record as { scope?: string; msg?: string };
+  const prefix = `${r.scope ? `[${r.scope}] ` : ""}${r.msg ?? ""}`;
+  console[level](prefix, record);
+}
 
 export function child(bindings: Record<string, unknown>) {
   return logger.child(bindings);

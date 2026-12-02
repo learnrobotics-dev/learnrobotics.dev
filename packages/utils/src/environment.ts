@@ -10,11 +10,7 @@
 
 export type Environment = "development" | "preview" | "production";
 
-const VALUES: readonly Environment[] = [
-  "development",
-  "preview",
-  "production",
-];
+const VALUES: readonly Environment[] = ["development", "preview", "production"];
 
 export function getEnvironment(env: { ENVIRONMENT?: string }): Environment {
   const raw = env.ENVIRONMENT;

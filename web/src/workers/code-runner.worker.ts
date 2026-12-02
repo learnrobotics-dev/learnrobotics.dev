@@ -5,8 +5,7 @@ import type { Diagnostic } from "~/lib/pipeline";
 import type { SourceMap } from "@learnrobotics/vfs";
 
 export type RunRequest =
-  | { type: "run"; files: SourceMap; activeFile: string }
-  | { type: "prefetch" };
+  { type: "run"; files: SourceMap; activeFile: string } | { type: "prefetch" };
 
 export type RunEvent =
   | { type: "phase"; phase: "fetching-deps" | "compiling" | "running" }

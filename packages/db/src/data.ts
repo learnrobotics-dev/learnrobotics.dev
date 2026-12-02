@@ -4,13 +4,26 @@ export { listUsers, readUserDetails, removeUser } from "./data/users";
 export { readAdminStats } from "./data/stats";
 export {
   summarizeSession,
-  writeTheme,
-  writeMonacoTheme,
+  writeThemeKind,
   writeSystemPrompt,
   writeCodeSystemPrompt,
   writeTabSize,
   writeShowMarkdownCopy,
+  writeFavoriteTheme,
 } from "./data/session";
+export {
+  listCustomThemes,
+  getCustomTheme,
+  createCustomTheme,
+  updateCustomTheme,
+  deleteCustomTheme,
+} from "./data/custom-themes";
+export type {
+  CustomThemeRecord,
+  CustomThemeSummary,
+  CreateCustomThemeInput,
+  UpdateCustomThemeInput,
+} from "./data/custom-themes";
 export {
   listProjects,
   getProject,

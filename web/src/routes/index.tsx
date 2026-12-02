@@ -6,7 +6,7 @@ import { CourseRow } from "~/components/CourseRow/CourseRow";
 import { FIRST } from "@learnrobotics/ui";
 import { Footer } from "~/components/Footer/Footer";
 import { Note } from "@learnrobotics/ui";
-import { StatusIcon, statusLabel } from "@learnrobotics/ui";
+import { StatusIcon, statusLabel, type StatusLabels } from "@learnrobotics/ui";
 import { TopBar } from "~/components/TopBar/TopBar";
 import type { LessonStatus } from "~/lib/content";
 import { getContentIndex } from "~/lib/content";
@@ -16,6 +16,14 @@ import {
   loadLessonsFinished,
 } from "~/server/lesson-started";
 import { getLocale, localizeHref } from "~/paraglide/runtime";
+import { m } from "~/paraglide/messages";
+
+const localizedStatusLabels = (): StatusLabels => ({
+  todo: m.lesson_status_todo(),
+  "in-progress": m.lesson_status_in_progress(),
+  done: m.lesson_status_done(),
+  "placement-passed": m.lesson_status_placement_passed(),
+});
 
 const legendOrder: LessonStatus[] = [
   "todo",
@@ -102,77 +110,73 @@ function Landing() {
       <main>
         <div class="mx-auto max-w-6xl max-md:px-2 min-md:px-4 pt-2">
           <div class="mb-2 space-y-3">
-            <Note>
-              This content is very much in pre-alpha. Things may change, lesson
-              progress may be lost. If you work on code you really care about,
-              make sure you export occasionally.
-            </Note>
+            <Note>{m.home_pre_alpha_notice()}</Note>
             <NoHydration>
               <noscript>
                 <div
                   role="note"
                   class="rounded-md border-l-4 border-l-primary bg-background-offset px-4 py-3 text-sm"
                 >
-                  This site barely functions without JavaScript. For now, all
-                  static lesson content is still available. Read{" "}
+                  {m.home_noscript_prefix()}
                   <a
                     href="https://www.enable-javascript.com"
                     class="underline underline-offset-4 hover:text-primary"
                   >
-                    how to enable JavaScript
-                  </a>{" "}
-                  if you'd like the interactive parts to work.
+                    {m.home_noscript_linktext()}
+                  </a>
+                  {m.home_noscript_suffix()}
                 </div>
               </noscript>
             </NoHydration>
             <Note class="md:hidden">
-              This site does not work well on mobile. If you have a specific
-              mobile use case, let me know and we'll see what we can do:{" "}
+              {m.home_mobile_notice_prefix()}
               <a
                 href="mailto:contact@kennan.dev"
                 class="underline underline-offset-4 hover:text-primary"
               >
                 contact@kennan.dev
               </a>
-              .
+              {m.home_mobile_notice_suffix()}
             </Note>
           </div>
           <section class="flex flex-col gap-6 py-2 sm:flex-row sm:items-center sm:justify-between">
             <div class="max-w-2xl flex-1 space-y-3">
               <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
-                An opinionated guide to becoming a <FIRST /> programmer
+                {m.home_tagline_prefix()}
+                <FIRST />
+                {m.home_tagline_suffix()}
               </h1>
               <p class="text-sm text-foreground-muted">
-                Not affiliated with <FIRST />. Written by alumni, for students,
-                mentors, and anyone else curious.
+                {m.home_affiliation_prefix()}
+                <FIRST />
+                {m.home_affiliation_suffix()}
               </p>
               <p class="text-sm text-foreground-muted">
-                Built for the 2027 SystemCore changes, covering both FTC and
-                FRC.
+                {m.home_systemcore_note()}
               </p>
               <p class="text-sm text-foreground-muted">
-                All lessons are hand written. For our policy on AI use, read{" "}
+                {m.home_handwritten_prefix()}
                 <a
-                  href="/ai-transparency"
+                  href={localizeHref("/ai-transparency")}
                   class="underline underline-offset-4 hover:text-primary"
                 >
-                  AI Transparency
+                  {m.home_handwritten_linktext()}
                 </a>
-                .
+                {m.home_handwritten_suffix()}
               </p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <a
-                href="/placement"
+                href={localizeHref("/placement")}
                 class="rounded-md border border-background-offset px-4 py-2 text-sm font-medium transition-colors hover:bg-background-offset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
-                Take Placement
+                {m.home_cta_placement()}
               </a>
               <a
                 href={resumeAnchor()}
                 class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-background shadow-sm transition-all hover:bg-primary/90 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
-                Start Learning
+                {m.home_cta_start()}
               </a>
             </div>
           </section>
@@ -182,7 +186,7 @@ function Landing() {
               {(status) => (
                 <li class="flex items-center gap-1.5">
                   <StatusIcon status={status} />
-                  <span>{statusLabel[status]}</span>
+                  <span>{statusLabel(status, localizedStatusLabels())}</span>
                 </li>
               )}
             </For>
@@ -194,19 +198,19 @@ function Landing() {
 
           <section class="mt-8 space-y-3 pt-6 text-center">
             <h2 class="text-lg font-semibold tracking-tight text-foreground-muted">
-              More coming soon...
+              {m.home_more_coming_soon()}
             </h2>
             <ol
               start={2}
               class="mx-auto grid max-w-xl grid-cols-1 gap-x-6 gap-y-1.5 list-decimal list-inside text-left text-sm text-foreground-muted sm:grid-cols-2"
             >
-              <li>Programming a Tank Drive</li>
-              <li>Controlling Endofectors</li>
-              <li>Working with a Team: Git</li>
-              <li>Advanced Drivetrains: Mechanum + Swerve</li>
-              <li>Applying CS Concepts to Robotics</li>
-              <li>Controls from first principles</li>
-              <li>Path planning with Bézier Curves</li>
+              <li>{m.home_upcoming_tank_drive()}</li>
+              <li>{m.home_upcoming_endofectors()}</li>
+              <li>{m.home_upcoming_git()}</li>
+              <li>{m.home_upcoming_drivetrains()}</li>
+              <li>{m.home_upcoming_cs_concepts()}</li>
+              <li>{m.home_upcoming_controls()}</li>
+              <li>{m.home_upcoming_bezier()}</li>
             </ol>
           </section>
         </div>

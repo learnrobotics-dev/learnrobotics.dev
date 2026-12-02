@@ -41,12 +41,12 @@ export const UnsupportedLanguagesNotice: Component = () => (
   <p class="text-sm leading-relaxed">
     {m.settings_lang_unsupported_notice_prefix()}
     <a
-      class="text-blue underline underline-offset-4"
-      href="https://github.com/KennanHunter/learnrobotics.dev"
+      class="text-accent-primary underline underline-offset-4"
+      href="https://github.com/learnrobotics-dev/learnrobotics.dev"
       target="_blank"
       rel="noreferrer"
     >
-      github.com/KennanHunter/learnrobotics.dev
+      github.com/learnrobotics-dev/learnrobotics.dev
     </a>
     {m.settings_lang_unsupported_notice_suffix()}
   </p>

@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { AiOutlineRight } from "solid-icons/ai/AiOutlineRight";
+import { AiOutlineCloudDownload } from "solid-icons/ai/AiOutlineCloudDownload";
 import { StatusIcon } from "@learnrobotics/ui";
 import type {
   IndexedChapter,
@@ -9,6 +10,7 @@ import type {
   LessonKind,
 } from "~/lib/content";
 import { localizeHref } from "~/paraglide/runtime";
+import { createUnitDownloadedStatus } from "~/offline/status";
 
 const kindLabel: Record<LessonKind, string> = {
   reading: "Read",
@@ -31,6 +33,7 @@ const importanceClass: Record<LessonImportance, string> = {
 
 export function CourseRow(props: { course: IndexedUnit }) {
   const [expanded, setExpanded] = createSignal(true);
+  const offline = createUnitDownloadedStatus(() => props.course.slug);
 
   const progress = () => {
     const lessons = props.course.chapters.flatMap((c) => c.lessons);
@@ -62,6 +65,11 @@ export function CourseRow(props: { course: IndexedUnit }) {
               done={progress().done}
               started={progress().started}
               total={progress().total}
+            />
+            <OfflineBadge
+              state={offline().state}
+              cached={offline().cached}
+              total={offline().total}
             />
           </div>
           <p class="mt-2 text-base text-foreground-muted">
@@ -98,6 +106,33 @@ export function CourseRow(props: { course: IndexedUnit }) {
   );
 }
 
+function OfflineBadge(props: {
+  state: "none" | "partial" | "all";
+  cached: number;
+  total: number;
+}) {
+  return (
+    <Show when={props.total > 0 && props.state !== "none"}>
+      <span
+        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider"
+        classList={{
+          "border-diagnostic-success text-diagnostic-success": props.state === "all",
+          "border-foreground-muted text-foreground-muted":
+            props.state === "partial",
+        }}
+        title={
+          props.state === "all"
+            ? "All lessons available offline"
+            : `${props.cached} / ${props.total} lessons available offline`
+        }
+      >
+        <AiOutlineCloudDownload />
+        {props.state === "all" ? "offline" : `${props.cached}/${props.total}`}
+      </span>
+    </Show>
+  );
+}
+
 function CourseProgress(props: {
   done: number;
   started: number;
@@ -117,11 +152,11 @@ function CourseProgress(props: {
         aria-valuemax={props.total}
       >
         <div
-          class="h-full bg-green transition-all"
+          class="h-full bg-diagnostic-success transition-all"
           style={{ width: `${donePct()}%` }}
         />
         <div
-          class="h-full bg-[#e5b800] transition-all"
+          class="h-full bg-diagnostic-warning transition-all"
           style={{ width: `${startedPct()}%` }}
         />
       </div>

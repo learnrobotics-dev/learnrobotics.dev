@@ -30,11 +30,11 @@ import { TopBar } from "~/components/TopBar/TopBar";
 import { getContentIndex } from "~/lib/content";
 import { resolveStarter, type ResolvedStarter } from "~/lib/starters";
 import { createCodeRunnerWorker } from "~/workers/create-code-runner-worker";
-import { autoThemeFor, registerThemes } from "~/lib/monaco-themes";
 import {
-  useTabSize,
-  useTheme,
-} from "@learnrobotics/db";
+  registerAllThemes as registerThemes,
+  resolvePaletteId,
+} from "@learnrobotics/themes";
+import { useTabSize, useTheme } from "@learnrobotics/db";
 import { getLocale } from "~/paraglide/runtime";
 import { uploadRecordingAsset } from "~/server/recordings";
 
@@ -90,15 +90,16 @@ function RecordPage() {
           <Switch>
             <Match when={stage().kind === "setup"}>
               <SetupStage
-                onContinue={(s) =>
-                  setStage({ kind: "capture", session: s })
-                }
+                onContinue={(s) => setStage({ kind: "capture", session: s })}
               />
             </Match>
             <Match when={stage().kind === "capture"}>
               {(_) => {
                 const s = stage() as Extract<Stage, { kind: "capture" }>;
-                const onFinished = (events: ReplayEvent[], audioBlob: Blob | null) =>
+                const onFinished = (
+                  events: ReplayEvent[],
+                  audioBlob: Blob | null,
+                ) =>
                   setStage({
                     kind: "edit",
                     session: s.session,
@@ -129,9 +130,7 @@ function RecordPage() {
                     initialEvents={s.events}
                     audioBlob={s.audioBlob}
                     session={s.session}
-                    onPublished={(id) =>
-                      setStage({ kind: "published", id })
-                    }
+                    onPublished={(id) => setStage({ kind: "published", id })}
                     onBack={() => setStage({ kind: "setup" })}
                   />
                 );
@@ -200,9 +199,7 @@ function SetupStage(props: { onContinue: (s: RecorderSession) => void }) {
   const starters = Object.values(index.starters);
 
   const [mode, setMode] = createSignal<"code" | "reading">("code");
-  const [starterId, setStarterId] = createSignal<string>(
-    starters[0]?.id ?? "",
-  );
+  const [starterId, setStarterId] = createSignal<string>(starters[0]?.id ?? "");
   const [lessonChoice, setLessonChoice] = createSignal<string>("");
 
   const chosen = () => resolveStarter(starterId());
@@ -210,9 +207,14 @@ function SetupStage(props: { onContinue: (s: RecorderSession) => void }) {
     lessons().find((l) => l.lessonId === lessonChoice());
 
   const codeLessonList = () =>
-    lessons().filter((l): l is Extract<LessonEntry, { kind: "code" }> => l.kind === "code");
+    lessons().filter(
+      (l): l is Extract<LessonEntry, { kind: "code" }> => l.kind === "code",
+    );
   const readingLessonList = () =>
-    lessons().filter((l): l is Extract<LessonEntry, { kind: "reading" }> => l.kind === "reading");
+    lessons().filter(
+      (l): l is Extract<LessonEntry, { kind: "reading" }> =>
+        l.kind === "reading",
+    );
 
   const canContinue = () => {
     if (mode() === "reading") {
@@ -278,8 +280,7 @@ function SetupStage(props: { onContinue: (s: RecorderSession) => void }) {
             }}
             classList={{
               "rounded border px-3 py-1.5": true,
-              "border-primary bg-primary/10 font-medium":
-                mode() === "reading",
+              "border-primary bg-primary/10 font-medium": mode() === "reading",
               "border-background-offset hover:bg-background-offset":
                 mode() !== "reading",
             }}
@@ -336,9 +337,7 @@ function SetupStage(props: { onContinue: (s: RecorderSession) => void }) {
             >
               <option value="">— pick one —</option>
               <For each={readingLessonList()}>
-                {(l) => (
-                  <option value={l.lessonId}>{l.lessonTitle}</option>
-                )}
+                {(l) => <option value={l.lessonId}>{l.lessonTitle}</option>}
               </For>
             </select>
           </label>
@@ -366,8 +365,13 @@ function CaptureStage(props: {
   onFinished: (events: ReplayEvent[], audioBlob: Blob | null) => void;
   onBack: () => void;
 }) {
-  const { effectiveTheme, monacoTheme } = useTheme();
-  const monacoThemeName = () => monacoTheme() ?? autoThemeFor(effectiveTheme());
+  const { effectiveTheme, favoriteLight, favoriteDark } = useTheme();
+  const monacoThemeName = () =>
+    resolvePaletteId({
+      favoriteLight: favoriteLight(),
+      favoriteDark: favoriteDark(),
+      effectiveKind: effectiveTheme(),
+    });
   const tabSize = useTabSize();
 
   const dispatcher = new EventDispatcher();
@@ -434,7 +438,7 @@ function CaptureStage(props: {
           {(elapsedMs() / 1000).toFixed(1)}s
         </span>
         <Show when={micError()}>
-          <span class="text-red">Mic error: {micError()}</span>
+          <span class="text-diagnostic-error">Mic error: {micError()}</span>
         </Show>
         <div class="ml-auto flex items-center gap-2">
           <Show
@@ -599,7 +603,7 @@ function CaptureReadingStage(props: {
         </span>
         <span class="truncate font-mono text-primary">{lastEmit()}</span>
         <Show when={micError()}>
-          <span class="text-red">Mic error: {micError()}</span>
+          <span class="text-diagnostic-error">Mic error: {micError()}</span>
         </Show>
         <div class="ml-auto flex items-center gap-2">
           <Show
@@ -651,8 +655,13 @@ function EditStage(props: {
   onPublished: (id: string) => void;
   onBack: () => void;
 }) {
-  const { effectiveTheme, monacoTheme } = useTheme();
-  const monacoThemeName = () => monacoTheme() ?? autoThemeFor(effectiveTheme());
+  const { effectiveTheme, favoriteLight, favoriteDark } = useTheme();
+  const monacoThemeName = () =>
+    resolvePaletteId({
+      favoriteLight: favoriteLight(),
+      favoriteDark: favoriteDark(),
+      effectiveKind: effectiveTheme(),
+    });
   const tabSize = useTabSize();
 
   const [events, setEvents] = createSignal<ReplayEvent[]>(props.initialEvents);
@@ -821,7 +830,7 @@ function EditStage(props: {
                     Body={
                       props.session.kind === "reading"
                         ? props.session.lessonBody
-                        : (() => null) as Component
+                        : ((() => null) as Component)
                     }
                     recording={{ events: events(), audioUrl: url() }}
                   />
@@ -960,7 +969,7 @@ function EditStage(props: {
           </div>
 
           <Show when={publishError()}>
-            <div class="mt-2 text-red">Error: {publishError()}</div>
+            <div class="mt-2 text-diagnostic-error">Error: {publishError()}</div>
           </Show>
         </div>
       </div>

@@ -43,9 +43,7 @@ export async function readRistrettoCore(
 }
 
 export async function readJdkTarball(): Promise<Uint8Array> {
-  const resp = await fetch(
-    `/__fixtures__/jdk/${encodeURIComponent(JDK_PIN)}`,
-  );
+  const resp = await fetch(`/__fixtures__/jdk/${encodeURIComponent(JDK_PIN)}`);
   if (!resp.ok) {
     throw new Error(
       `JDK fixture fetch failed: ${resp.status} ${await resp.text()}`,
@@ -55,8 +53,7 @@ export async function readJdkTarball(): Promise<Uint8Array> {
 }
 
 let jdkPromise:
-  | Promise<{ mountPath: string; classpath: string[]; tree: FsNode }>
-  | undefined;
+  Promise<{ mountPath: string; classpath: string[]; tree: FsNode }> | undefined;
 
 export function jdkPreopenFixture(): Promise<{
   mountPath: string;

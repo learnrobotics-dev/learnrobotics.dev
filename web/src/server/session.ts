@@ -4,14 +4,13 @@ import {
   requireUser,
   summarizeSession,
   writeCodeSystemPrompt,
-  writeMonacoTheme,
+  writeFavoriteTheme,
   writeShowMarkdownCopy,
   writeSystemPrompt,
   writeTabSize,
-  writeTheme,
+  writeThemeKind,
 } from "@learnrobotics/db/data";
 import type { SessionSummary } from "@learnrobotics/db";
-import { THEME_IDS } from "~/lib/monaco-themes";
 import { logger } from "~/lib/logger";
 
 const log = logger.child({ scope: "session" });
@@ -25,36 +24,39 @@ export const getSession = createServerFn({ method: "GET" }).handler(
   },
 );
 
-const SetThemeSchema = v.object({
-  theme: v.nullable(v.picklist(["light", "dark"])),
+// Theme mode. NULL = follow system `prefers-color-scheme`. The active
+// palette is derived at render time from themeKind + favorites.
+const SetThemeKindSchema = v.object({
+  themeKind: v.nullable(v.picklist(["light", "dark"])),
 });
 
-export const setTheme = createServerFn({ method: "POST" })
-  .validator((data: unknown) => v.parse(SetThemeSchema, data))
+export const setThemeKind = createServerFn({ method: "POST" })
+  .validator((data: unknown) => v.parse(SetThemeKindSchema, data))
   .handler(async ({ data }) => {
     const user = await requireUser();
     log.info(
-      { userId: user.id, theme: data.theme },
-      "setTheme: persisting app theme",
+      { userId: user.id, themeKind: data.themeKind },
+      "setThemeKind: persisting active mode",
     );
-    await writeTheme(user.id, data.theme);
-    return { theme: data.theme };
+    await writeThemeKind(user.id, data.themeKind);
+    return { themeKind: data.themeKind };
   });
 
-const SetMonacoThemeSchema = v.object({
-  monacoTheme: v.nullable(v.picklist(THEME_IDS as [string, ...string[]])),
+const SetFavoriteThemeSchema = v.object({
+  kind: v.picklist(["light", "dark"]),
+  themeId: v.nullable(v.pipe(v.string(), v.minLength(1), v.maxLength(128))),
 });
 
-export const setMonacoTheme = createServerFn({ method: "POST" })
-  .validator((data: unknown) => v.parse(SetMonacoThemeSchema, data))
+export const setFavoriteTheme = createServerFn({ method: "POST" })
+  .validator((data: unknown) => v.parse(SetFavoriteThemeSchema, data))
   .handler(async ({ data }) => {
     const user = await requireUser();
     log.info(
-      { userId: user.id, monacoTheme: data.monacoTheme },
-      "setMonacoTheme: persisting editor theme",
+      { userId: user.id, kind: data.kind, themeId: data.themeId },
+      "setFavoriteTheme: persisting favorite",
     );
-    await writeMonacoTheme(user.id, data.monacoTheme);
-    return { monacoTheme: data.monacoTheme };
+    await writeFavoriteTheme(user.id, data.kind, data.themeId);
+    return { kind: data.kind, themeId: data.themeId };
   });
 
 const SetTabSizeSchema = v.object({

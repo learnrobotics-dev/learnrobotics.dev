@@ -7,12 +7,16 @@ import {
   type JSX,
 } from "solid-js";
 import { isServer } from "solid-js/web";
-import type { SessionSummary, Theme } from "../data/session";
+import type { SessionSummary, Theme, ThemeKind } from "../data/session";
 
 type UserDataCtx = {
   session: () => SessionSummary;
+  /** Resolved light/dark — stored themeKind if set, otherwise system. */
   effectiveTheme: () => Theme;
-  monacoTheme: () => string | null;
+  /** Stored themeKind. NULL = user is in system-tracking mode. */
+  themeKind: () => ThemeKind | null;
+  favoriteLight: () => string | null;
+  favoriteDark: () => string | null;
   tabSize: () => number;
   showMarkdownCopy: () => boolean;
 };
@@ -37,15 +41,23 @@ export function UserDataProvider(props: {
     onCleanup(() => mq.removeEventListener("change", onChange));
   });
 
+  const themeKind = (): ThemeKind | null => {
+    return props.session()?.themeKind ?? null;
+  };
+
   const effectiveTheme = (): Theme => {
-    const t = props.session()?.theme;
-    if (t === "light" || t === "dark") return t;
+    const stored = themeKind();
+    if (stored === "light" || stored === "dark") return stored;
     if (isServer) return "light";
     return systemTheme();
   };
 
-  const monacoTheme = (): string | null => {
-    return props.session()?.monacoTheme ?? null;
+  const favoriteLight = (): string | null => {
+    return props.session()?.favoriteLightTheme ?? null;
+  };
+
+  const favoriteDark = (): string | null => {
+    return props.session()?.favoriteDarkTheme ?? null;
   };
 
   const tabSize = (): number => {
@@ -65,7 +77,9 @@ export function UserDataProvider(props: {
       value={{
         session: props.session,
         effectiveTheme,
-        monacoTheme,
+        themeKind,
+        favoriteLight,
+        favoriteDark,
         tabSize,
         showMarkdownCopy,
       }}
@@ -87,10 +101,13 @@ export function useSession(): () => SessionSummary {
 
 export function useTheme(): {
   effectiveTheme: () => Theme;
-  monacoTheme: () => string | null;
+  themeKind: () => ThemeKind | null;
+  favoriteLight: () => string | null;
+  favoriteDark: () => string | null;
 } {
-  const { effectiveTheme, monacoTheme } = useUserData();
-  return { effectiveTheme, monacoTheme };
+  const { effectiveTheme, themeKind, favoriteLight, favoriteDark } =
+    useUserData();
+  return { effectiveTheme, themeKind, favoriteLight, favoriteDark };
 }
 
 export function useTabSize(): () => number {

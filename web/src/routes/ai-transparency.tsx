@@ -141,10 +141,98 @@ function AITransparency() {
             <ul class="space-y-5">
               <TransparencyLogEntry
                 date="2026-12-01"
+                title="Homepage copy + lesson-status labels moved into Paraglide."
+              >
+                The landing page had hard-coded English for the tagline,
+                affiliation disclaimer, pre-alpha/mobile/no-JS notices, CTA
+                buttons, "More coming soon" list, and the lesson-status legend.
+                Added paraglide keys under <code>home_*</code> and{" "}
+                <code>lesson_status_*</code> in{" "}
+                <code>web/messages/{"{en,pirate}"}.json</code>, split
+                prefix/suffix around <code>&lt;FIRST /&gt;</code> and the AI
+                Transparency link so the <code>/pirate</code> locale renders
+                the same structure in pirate voice. Refactored{" "}
+                <code>@learnrobotics/ui</code>'s <code>statusLabel</code> from a
+                static English <code>Record</code> into a function{" "}
+                <code>statusLabel(status, labels?)</code> with{" "}
+                <code>defaultStatusLabels</code> as the English fallback —
+                keeps the UI package headless (no paraglide import) while
+                letting <code>web/</code> callers pass a locale-aware labels
+                record. Both the landing-page legend and the TopBar breadcrumb
+                tooltip now feed paraglide messages into it.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-12-01"
+                title="Offline-first progressive lesson caching."
+              >
+                Flipped the PWA service worker from precache-everything (10s of
+                MB on install) to a Workbox-driven runtime cache that fills as
+                the user navigates. Switched <code>vite-plugin-pwa</code> to{" "}
+                <code>injectManifest</code> mode; the SW in{" "}
+                <code>web/src/offline/sw.ts</code> only precaches the static
+                icons/manifest (~76 KB) and layers Workbox{" "}
+                <code>StaleWhileRevalidate</code> over same-origin JS/CSS,
+                <code>CacheFirst</code> + <code>ExpirationPlugin</code> over
+                wasm, images, fonts, and <code>/api/bundles/*</code> (R2 pins),
+                and <code>NetworkFirst</code> for navigation HTML. A tiny{" "}
+                <code>cacheDidUpdate</code> plugin posts to a{" "}
+                <code>BroadcastChannel</code> so the UI reflects cache fills
+                live. Added <code>web/src/offline/prefetcher.ts</code>: on each
+                lesson mount, a <code>requestIdleCallback</code> walk forward
+                through the current unit calls <code>router.preloadRoute</code>{" "}
+                for every subsequent lesson — the TanStack Solid Router native
+                path. Code and sim lessons also get their runtime JDK bundle
+                nudged via a SW <code>PREFETCH</code> message (pin from{" "}
+                <code>@learnrobotics/bundling/pins</code>). A new{" "}
+                <code>OfflineModal</code> opens from a TopBar cloud icon: a
+                split panel with "Download all lessons" on the left, "Add to
+                homescreen" (captures <code>beforeinstallprompt</code>, falls
+                back to iOS share-sheet hint) on the right, a live progress bar,
+                and per-unit download buttons with sizes read from a{" "}
+                <code>lesson-sizes.json</code> manifest generated at build time
+                by a new Vite plugin. The home page CourseRow gained a
+                cached-status badge driven by the Cache Storage API. Lesson
+                bodies are now exposed via a <code>loadBody</code> thunk instead
+                of an eager reference, prepping for per-lesson code splits.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-12-01"
+                title="Phase 1: unified themes package — palette, picker, builder."
+              >
+                Shipped <code>@learnrobotics/themes</code>: a semantic palette (
+                <code>app.*</code>, <code>editor.*</code>,{" "}
+                <code>diagnostic.*</code>, <code>token.*</code>) that drives
+                Tailwind utilities, Monaco <code>IStandaloneThemeData</code>,
+                and Prism token CSS from one source of truth. Themes ship as
+                JSON under <code>packages/themes/themes/</code> (VS Code
+                Light/Dark, Monokai, One Dark, Night Owl, Solarized Light,
+                GitHub Light/Dark) and the importer derives missing roles for
+                arbitrary VS Code theme JSONs. The TopBar gained a
+                paintbrush-icon picker modal; the light/dark toggle now cycles
+                between the user's favorite light + dark palettes (new columns
+                in <code>user_config</code>). All theme changes apply
+                optimistically through <code>applyPalette</code> — colors update
+                instantly, the server-fn confirmation runs in the background. A
+                new Settings→Themes→New route hosts a theme builder that live-
+                previews a Java Monaco editor as the author tweaks each role;
+                custom themes persist per-user in a new{" "}
+                <code>custom_theme</code> table. The deprecated{" "}
+                <code>monaco-themes.ts</code>, <code>MonacoPrismStyle</code>,
+                and the <code>user_config.theme</code> column are deleted; the
+                LanguageUsageGraph migrated off its ad-hoc{" "}
+                <code>resolveCssVar</code> + MutationObserver onto the new{" "}
+                <code>createThemeSignal</code> helper. Vendored just the Google
+                picker from <code>xbmlz/solid-color</code> (trimmed scope,
+                attribution header, replacement plan documented) to power the
+                builder's per-role picker.
+              </TransparencyLogEntry>
+              <TransparencyLogEntry
+                date="2026-12-01"
                 title="Mass migration of headless components into @learnrobotics/ui."
               >
-                Moved the shared primitives out of <code>web/src/components</code>{" "}
-                and <code>content/lib/components</code> into the previously-empty{" "}
+                Moved the shared primitives out of{" "}
+                <code>web/src/components</code> and{" "}
+                <code>content/lib/components</code> into the previously-empty{" "}
                 <code>@learnrobotics/ui</code> workspace package: from{" "}
                 <code>web/</code> — <code>ActionsMenu</code>,{" "}
                 <code>AutosaveIndicator</code>, <code>Code</code>,{" "}
@@ -161,20 +249,19 @@ function AITransparency() {
                 <code>@learnrobotics/ui</code>; added{" "}
                 <code>@learnrobotics/ui</code> as a workspace dep of those
                 three. Context-reading wrappers like{" "}
-                <code>ProjectFilesPanel</code>,{" "}
-                <code>EditorActionsMenu</code>, <code>TopBar</code>,{" "}
-                <code>Footer</code>, and lesson-specific components like{" "}
-                <code>MarkCompletion</code> and <code>YouTube</code> stayed
-                where they were — the headless rule from{" "}
-                <code>CLAUDE.md</code> says app-wired components live in{" "}
+                <code>ProjectFilesPanel</code>, <code>EditorActionsMenu</code>,{" "}
+                <code>TopBar</code>, <code>Footer</code>, and lesson-specific
+                components like <code>MarkCompletion</code> and{" "}
+                <code>YouTube</code> stayed where they were — the headless rule
+                from <code>CLAUDE.md</code> says app-wired components live in{" "}
                 <code>web/</code> (or stay with content) and{" "}
                 <code>packages/ui</code> is for pure props→JSX.{" "}
                 <code>StatusIcon</code>'s <code>LessonStatus</code> is now a
-                local union inside <code>packages/ui</code> instead of
-                reaching into <code>~/lib/content</code>; MDX lesson files
-                had their relative imports rewritten by sed. Stories were
-                written for the components that didn't have one so every
-                moved primitive now has at least one story in Storybook.
+                local union inside <code>packages/ui</code> instead of reaching
+                into <code>~/lib/content</code>; MDX lesson files had their
+                relative imports rewritten by sed. Stories were written for the
+                components that didn't have one so every moved primitive now has
+                at least one story in Storybook.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-12-01"
@@ -184,37 +271,34 @@ function AITransparency() {
                 <code>Environment</code> union was defined inline in three
                 places (<code>web/src/server/env.ts</code>,{" "}
                 <code>web/src/lib/environment-context.tsx</code>, inline in{" "}
-                <code>__root.tsx</code>) with its own string-matching
-                validation each time — now there's one{" "}
-                <code>@learnrobotics/utils/environment</code> package
-                exporting <code>getEnvironment(env)</code> and{" "}
-                <code>isLocal(env)</code>; every consumer imports from
-                there. The <code>wrangler.jsonc</code> top-level block
-                used to be the preview config, so <code>pnpm dev</code>
-                reported <code>ENVIRONMENT=preview</code> and "development"
-                was a typed value that no config ever emitted — now the
-                top-level is honestly local dev
-                (<code>ENVIRONMENT=development</code>) with preview + prod
-                as named envs; <code>pnpm deploy</code> is explicit{" "}
-                <code>--env preview</code>, matching{" "}
-                <code>pnpm deploy:production</code>. Renamed the prod env
-                from <code>alpha</code> to <code>production</code>; the
-                "Alpha" badge users see on prod is now the paraglide
-                message <code>env_badge_production</code> — a product-
-                version label decoupled from the env identifier, so
-                leaving alpha changes one message and nothing else. With
-                the three envs honest, the bundles route branches on{" "}
-                <code>isLocal(env)</code> and reads from the{" "}
-                <code>env.R2</code> binding (miniflare's local emulator at{" "}
-                <code>web/.wrangler/state/v3/r2/</code>) in dev instead of
+                <code>__root.tsx</code>) with its own string-matching validation
+                each time — now there's one{" "}
+                <code>@learnrobotics/utils/environment</code> package exporting{" "}
+                <code>getEnvironment(env)</code> and <code>isLocal(env)</code>;
+                every consumer imports from there. The{" "}
+                <code>wrangler.jsonc</code> top-level block used to be the
+                preview config, so <code>pnpm dev</code>
+                reported <code>ENVIRONMENT=preview</code> and "development" was
+                a typed value that no config ever emitted — now the top-level is
+                honestly local dev (<code>ENVIRONMENT=development</code>) with
+                preview + prod as named envs; <code>pnpm deploy</code> is
+                explicit <code>--env preview</code>, matching{" "}
+                <code>pnpm deploy:production</code>. Renamed the prod env from{" "}
+                <code>alpha</code> to <code>production</code>; the "Alpha" badge
+                users see on prod is now the paraglide message{" "}
+                <code>env_badge_production</code> — a product- version label
+                decoupled from the env identifier, so leaving alpha changes one
+                message and nothing else. With the three envs honest, the
+                bundles route branches on <code>isLocal(env)</code> and reads
+                from the <code>env.R2</code> binding (miniflare's local emulator
+                at <code>web/.wrangler/state/v3/r2/</code>) in dev instead of
                 presigning + 302'ing to real R2. New{" "}
                 <code>just seed-local-r2</code> + bundling CLI subcommand{" "}
                 <code>seed-local</code> populate the local bucket from the
-                already-cached disk fixture (one-time ~140 MB JDK
-                download from the preview deployment on first run).
-                First-time contributors no longer need real R2 creds in{" "}
-                <code>.dev.vars</code> to click Run. GH Actions'{" "}
-                <code>migrate.yml</code> preview job now passes{" "}
+                already-cached disk fixture (one-time ~140 MB JDK download from
+                the preview deployment on first run). First-time contributors no
+                longer need real R2 creds in <code>.dev.vars</code> to click
+                Run. GH Actions' <code>migrate.yml</code> preview job now passes{" "}
                 <code>--env preview</code> explicitly.
               </TransparencyLogEntry>
               <TransparencyLogEntry
@@ -225,37 +309,36 @@ function AITransparency() {
                 (worker + Node test harness) onto a single provider-driven{" "}
                 <code>compileAndRun()</code> in{" "}
                 <code>web/src/lib/pipeline.ts</code>. The pipeline now takes a{" "}
-                <code>SourceMap</code> from <code>@learnrobotics/vfs</code>{" "}
-                and the active file hint, so the editor's VFS snapshot
-                travels through postMessage straight to the compiler without
-                any ad-hoc <code>SourceFile[]</code> re-encoding. Every
-                invocation builds its own <code>WASIShim</code> with an
-                in-memory <code>InMemoryFilesystemAdapter</code> and a line-
-                buffered stdout/stderr stream — no module-level{" "}
-                <code>_addPreopen</code> or <code>_setStdout</code> state is
-                touched, so the browser worker and the test harness run the
-                same logical code path with no hidden coupling. Bundle
-                plumbing (<code>ensureBundle("jdk")</code>) now returns a
-                preopen tree directly, in-memory-caching the parsed tar so
-                re-runs skip gunzip. Dead{" "}
-                <code>web/src/lib/teavm.ts</code> and{" "}
-                <code>web/src/lib/runtime.ts</code> wrappers were deleted.
-                The pipeline test moved to vitest browser mode (Playwright
-                Chromium) — same module resolution the real worker gets, no
-                Node/browser variant gymnastics — with a tiny dev-server
-                plugin that serves the cached JDK tarball at{" "}
-                <code>/__fixtures__/jdk/:pin</code> so tests don't need the
-                preview deployment or an internet connection. Added a
-                full-stack Playwright e2e (<code>web/e2e/compiler.spec.ts</code>
-                ) that drives the real editor through compile + JDK bundle
-                fetch + ristretto run and asserts the stdout tab shows{" "}
-                <code>Hello, robot!</code>. Established browser-mode
-                component tests in <code>packages/editor/test-browser/</code>
-                — mounts <code>CodeRunnerProvider</code> with a stub Worker
-                whose <code>RunEvent</code>s we control, so the editor's
-                state transitions (bundle fetching, log capture, tab
-                auto-promotion, stop/retry) can be verified without booting
-                the app or the compiler.
+                <code>SourceMap</code> from <code>@learnrobotics/vfs</code> and
+                the active file hint, so the editor's VFS snapshot travels
+                through postMessage straight to the compiler without any ad-hoc{" "}
+                <code>SourceFile[]</code> re-encoding. Every invocation builds
+                its own <code>WASIShim</code> with an in-memory{" "}
+                <code>InMemoryFilesystemAdapter</code> and a line- buffered
+                stdout/stderr stream — no module-level <code>_addPreopen</code>{" "}
+                or <code>_setStdout</code> state is touched, so the browser
+                worker and the test harness run the same logical code path with
+                no hidden coupling. Bundle plumbing (
+                <code>ensureBundle("jdk")</code>) now returns a preopen tree
+                directly, in-memory-caching the parsed tar so re-runs skip
+                gunzip. Dead <code>web/src/lib/teavm.ts</code> and{" "}
+                <code>web/src/lib/runtime.ts</code> wrappers were deleted. The
+                pipeline test moved to vitest browser mode (Playwright Chromium)
+                — same module resolution the real worker gets, no Node/browser
+                variant gymnastics — with a tiny dev-server plugin that serves
+                the cached JDK tarball at <code>/__fixtures__/jdk/:pin</code> so
+                tests don't need the preview deployment or an internet
+                connection. Added a full-stack Playwright e2e (
+                <code>web/e2e/compiler.spec.ts</code>) that drives the real
+                editor through compile + JDK bundle fetch + ristretto run and
+                asserts the stdout tab shows <code>Hello, robot!</code>.
+                Established browser-mode component tests in{" "}
+                <code>packages/editor/test-browser/</code>— mounts{" "}
+                <code>CodeRunnerProvider</code> with a stub Worker whose{" "}
+                <code>RunEvent</code>s we control, so the editor's state
+                transitions (bundle fetching, log capture, tab auto-promotion,
+                stop/retry) can be verified without booting the app or the
+                compiler.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-21"
@@ -265,14 +348,13 @@ function AITransparency() {
                 generator and its colour palette are now a workspace package (
                 <code>@learnrobotics/logos</code>) run via{" "}
                 <code>pnpm --filter @learnrobotics/logos generate</code>. The
-                single R2 CORS JSON moved next to the web app that applies
-                it. The misleadingly-named <code>development/</code> directory
-                (long-form agent notes, not code) is now <code>docs/</code>;
-                the four references in CLAUDE.md and the transparency route
-                were updated to match. Also deleted{" "}
-                <code>colors.json</code> — the logo generator now reads the
-                black/white pair directly out of the{" "}
-                <code>--color-primary</code> declaration in{" "}
+                single R2 CORS JSON moved next to the web app that applies it.
+                The misleadingly-named <code>development/</code> directory
+                (long-form agent notes, not code) is now <code>docs/</code>; the
+                four references in CLAUDE.md and the transparency route were
+                updated to match. Also deleted <code>colors.json</code> — the
+                logo generator now reads the black/white pair directly out of
+                the <code>--color-primary</code> declaration in{" "}
                 <code>web/src/styles.css</code>, so the Tailwind{" "}
                 <code>@theme</code> block is the single source of truth.
               </TransparencyLogEntry>
@@ -288,10 +370,10 @@ function AITransparency() {
                 <code>packages/webassembly/*</code>; the pnpm workspace glob,
                 the justfile build/stage paths, the runtime transpile script's
                 repo-root walk, the bundling CLI's <code>teavmStageDir</code>,
-                and the Playwright fixture that reads staged artifacts were
-                all updated. Package names and public exports are unchanged.
-                The Rust <code>crates/</code> workspace stays at the repo root
-                — different build system, different ergonomics.
+                and the Playwright fixture that reads staged artifacts were all
+                updated. Package names and public exports are unchanged. The
+                Rust <code>crates/</code> workspace stays at the repo root —
+                different build system, different ergonomics.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-21"
@@ -301,16 +383,15 @@ function AITransparency() {
                 single <code>@learnrobotics/ui</code> package with a strict
                 headless rule (props in, JSX out — no context reads, no
                 server-function calls). Also introduced{" "}
-                <code>@learnrobotics/vfs</code>, a single{" "}
-                <code>SourceMap</code> / <code>VFS</code> interface that the
-                code-runner store, Monaco bridge, TeaVM compiler adapter,
-                replay sink, and project persistence will all eventually speak
-                in place of the five ad-hoc file-map shapes that exist today.
-                The code-runner store is now backed by an in-memory VFS
-                instance (public API unchanged). Tailwind{" "}
-                <code>@source</code> globs, the Vite watcher plugin, and
-                Storybook's stories glob were extended to pick up the new
-                packages.
+                <code>@learnrobotics/vfs</code>, a single <code>SourceMap</code>{" "}
+                / <code>VFS</code> interface that the code-runner store, Monaco
+                bridge, TeaVM compiler adapter, replay sink, and project
+                persistence will all eventually speak in place of the five
+                ad-hoc file-map shapes that exist today. The code-runner store
+                is now backed by an in-memory VFS instance (public API
+                unchanged). Tailwind <code>@source</code> globs, the Vite
+                watcher plugin, and Storybook's stories glob were extended to
+                pick up the new packages.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-21"
@@ -367,119 +448,111 @@ function AITransparency() {
                 date="2026-11-20"
                 title="Quiz UX: run/stop toggle, answered-correctly section, drag-reorder progress fix, settings clear scope, implicit reading-lesson completion."
               >
-                The editor's Run button now toggles into a red Stop
-                button while a program is compiling or running, showing
-                an elapsed <code>Running Ns</code> status driven by a
-                timer in the code-runner store. Quiz pages now split
-                visible questions into an active list at the top and an
-                "Answered correctly" section below the Submit button,
-                keeping already-correct answers visible but out of the
-                way. Drag-to-reorder questions no longer count toward
-                the "N of M answered" progress until the user actually
-                drags an item (the initial shuffle was previously
-                treated as an answer). Settings' Clear lesson progress
-                action now additionally deletes every row from the{" "}
-                <code>quiz_result</code> table alongside the existing
-                lesson start/finish disable and project detachment, and
-                the settings copy was updated to describe the new
-                behavior. Reading lessons now mount an invisible
-                completion sentinel at the bottom of{" "}
-                <code>ReadingLesson</code> so every reading lesson
-                records completion when the user scrolls to the end,
-                even without an explicit <code>MarkCompletion</code> in
-                the MDX; the route-level sessionStorage guard keeps the
-                firing idempotent when an explicit one is also present.
+                The editor's Run button now toggles into a red Stop button while
+                a program is compiling or running, showing an elapsed{" "}
+                <code>Running Ns</code> status driven by a timer in the
+                code-runner store. Quiz pages now split visible questions into
+                an active list at the top and an "Answered correctly" section
+                below the Submit button, keeping already-correct answers visible
+                but out of the way. Drag-to-reorder questions no longer count
+                toward the "N of M answered" progress until the user actually
+                drags an item (the initial shuffle was previously treated as an
+                answer). Settings' Clear lesson progress action now additionally
+                deletes every row from the <code>quiz_result</code> table
+                alongside the existing lesson start/finish disable and project
+                detachment, and the settings copy was updated to describe the
+                new behavior. Reading lessons now mount an invisible completion
+                sentinel at the bottom of <code>ReadingLesson</code> so every
+                reading lesson records completion when the user scrolls to the
+                end, even without an explicit <code>MarkCompletion</code> in the
+                MDX; the route-level sessionStorage guard keeps the firing
+                idempotent when an explicit one is also present.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="One editor project can bind to multiple lessons."
               >
-                The lesson-to-project binding used to be 1:1 — each
-                lesson row got its own <code>project</code> table entry
-                keyed by the full lesson slug. Authors now have an
-                optional <code>project</code> field on{" "}
-                <code>CodeLessonDef</code> / <code>SimLessonDef</code>;
-                any lessons sharing a <code>project</code> value
-                resolve to the same persisted row for a given user,
-                letting a multi-page walkthrough share one working copy.
-                DB column <code>project.lesson_slug</code> was renamed
-                to <code>binding_key</code> (migration 0015) along with
-                the <code>(user, binding_key)</code> index. The{" "}
-                <code>clearAllLessonProgress</code> detach path now
-                also suffixes the project title with{" "}
-                <code>" (archived YYYY-MM-DD)"</code> so an archived
-                row is visually distinguishable from a freshly-created
-                one in My Projects after a clear + revisit.
+                The lesson-to-project binding used to be 1:1 — each lesson row
+                got its own <code>project</code> table entry keyed by the full
+                lesson slug. Authors now have an optional <code>project</code>{" "}
+                field on <code>CodeLessonDef</code> / <code>SimLessonDef</code>;
+                any lessons sharing a <code>project</code> value resolve to the
+                same persisted row for a given user, letting a multi-page
+                walkthrough share one working copy. DB column{" "}
+                <code>project.lesson_slug</code> was renamed to{" "}
+                <code>binding_key</code> (migration 0015) along with the{" "}
+                <code>(user, binding_key)</code> index. The{" "}
+                <code>clearAllLessonProgress</code> detach path now also
+                suffixes the project title with{" "}
+                <code>" (archived YYYY-MM-DD)"</code> so an archived row is
+                visually distinguishable from a freshly-created one in My
+                Projects after a clear + revisit.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Resizable editor panels with localStorage persistence."
               >
-                Added drag handles between every column of the editor
-                workbench (<code>CodeRunnerShell</code>) so users can
-                rebalance article / files / editor / output widths.
-                Three adjacent-pair resize handles, 6px grid columns with
+                Added drag handles between every column of the editor workbench
+                (<code>CodeRunnerShell</code>) so users can rebalance article /
+                files / editor / output widths. Three adjacent-pair resize
+                handles, 6px grid columns with
                 <code>pointer-events</code> and
-                <code>setPointerCapture</code>; widths are clamped to a
-                5fr minimum. Each panel-layout combination (4-panel,
-                3-panel, editor+right) gets its own{" "}
-                <code>editor-panel-widths:&lt;signature&gt;</code> key
-                in <code>localStorage</code>, persisted on
+                <code>setPointerCapture</code>; widths are clamped to a 5fr
+                minimum. Each panel-layout combination (4-panel, 3-panel,
+                editor+right) gets its own{" "}
+                <code>editor-panel-widths:&lt;signature&gt;</code> key in{" "}
+                <code>localStorage</code>, persisted on
                 <code>pointerup</code>. No new deps.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Shared HoverCard primitive (Tippy.js)."
               >
-                Both the content <code>Info</code> component and the
-                lesson status-icon popover were clipping at the viewport
-                edge because they were <code>position: absolute</code>{" "}
-                inside a <code>relative</code> parent. Introduced a new
-                shared <code>HoverCard</code> primitive at{" "}
+                Both the content <code>Info</code> component and the lesson
+                status-icon popover were clipping at the viewport edge because
+                they were <code>position: absolute</code> inside a{" "}
+                <code>relative</code> parent. Introduced a new shared{" "}
+                <code>HoverCard</code> primitive at{" "}
                 <code>content/lib/components/HoverCard/HoverCard.tsx</code>{" "}
                 wrapping <code>solid-tippy</code> / Tippy.js: portaled to{" "}
                 <code>document.body</code>, flips and shifts to stay in
-                viewport, and renders our own Solid content (no Tippy
-                default CSS). <code>Info</code> and{" "}
-                <code>StatusIconHover</code> both consume it; dropped the
+                viewport, and renders our own Solid content (no Tippy default
+                CSS). <code>Info</code> and <code>StatusIconHover</code> both
+                consume it; dropped the
                 <code>z-[9999]</code> hack. New deps live on the{" "}
-                <code>@learnrobotics/content</code> package since Info
-                lives there.
+                <code>@learnrobotics/content</code> package since Info lives
+                there.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Lesson completion + MarkCompletion + status popover."
               >
-                Added a parallel <code>lesson_finished</code> table
-                (migration 0014) mirroring <code>lesson_started</code>'s
-                shape and <code>disabled</code> flag, backed by{" "}
+                Added a parallel <code>lesson_finished</code> table (migration
+                0014) mirroring <code>lesson_started</code>'s shape and{" "}
+                <code>disabled</code> flag, backed by{" "}
                 <code>recordLessonFinished</code> /{" "}
                 <code>listLessonsFinished</code> /{" "}
                 <code>disableAllLessonsFinished</code> and the{" "}
                 <code>markLessonFinished</code> +{" "}
                 <code>loadLessonsFinished</code> server fns. The index and
-                in-lesson loaders now fetch started + finished in parallel
-                via a new <code>buildProgress</code> helper, and{" "}
-                <code>applyStatuses</code> sets{" "}
-                <code>status = "done"</code> (with <code>finishedAt</code>)
-                when a finish row exists. Dropped the hardcoded{" "}
-                <code>status</code> frontmatter from all content lessons
-                so the UI reflects real per-user state instead of mock
-                values. New content component{" "}
-                <code>MarkCompletion</code> fires{" "}
-                <code>CompletionContext.markFinished</code> once
-                scrolled into view. Reading lessons wire it straight to
-                the server fn; code lessons gate on{" "}
-                <code>completionCondition</code> (<code>finish</code>{" "}
-                requires a run event + scroll past MarkCompletion;{" "}
-                <code>tests</code> is a stub). The status icon in{" "}
-                <code>CourseRow</code> now has an Info-style hover popover
-                (<code>z-[9999]</code>) reading "You have completed this
-                lesson. Started: X · Finished: Y" or the in-progress
-                equivalent with a nudge for code lessons. The settings
-                clear button also wipes finished rows and matching
-                sessionStorage keys. Wrapped the "If you watch the
-                video…" note in <code>why-by-hand</code> with{" "}
+                in-lesson loaders now fetch started + finished in parallel via a
+                new <code>buildProgress</code> helper, and{" "}
+                <code>applyStatuses</code> sets <code>status = "done"</code>{" "}
+                (with <code>finishedAt</code>) when a finish row exists. Dropped
+                the hardcoded <code>status</code> frontmatter from all content
+                lessons so the UI reflects real per-user state instead of mock
+                values. New content component <code>MarkCompletion</code> fires{" "}
+                <code>CompletionContext.markFinished</code> once scrolled into
+                view. Reading lessons wire it straight to the server fn; code
+                lessons gate on <code>completionCondition</code> (
+                <code>finish</code> requires a run event + scroll past
+                MarkCompletion; <code>tests</code> is a stub). The status icon
+                in <code>CourseRow</code> now has an Info-style hover popover (
+                <code>z-[9999]</code>) reading "You have completed this lesson.
+                Started: X · Finished: Y" or the in-progress equivalent with a
+                nudge for code lessons. The settings clear button also wipes
+                finished rows and matching sessionStorage keys. Wrapped the "If
+                you watch the video…" note in <code>why-by-hand</code> with{" "}
                 <code>MarkCompletion</code>.
               </TransparencyLogEntry>
               <TransparencyLogEntry
@@ -488,12 +561,11 @@ function AITransparency() {
               >
                 The Monaco editor embedded in <code>code-markdown</code> quiz
                 questions wasn't following the app theme because{" "}
-                <code>QuizLessonView</code> didn't pass{" "}
-                <code>monacoTheme</code> or <code>registerThemes</code> down to{" "}
-                <code>QuizLesson</code>. Added those two props to{" "}
-                <code>QuizLessonProps</code>, threaded them through{" "}
-                <code>QuizBody</code> and <code>QuizInner</code> into{" "}
-                <code>CodeMarkdownPane</code>, and the route now reads from{" "}
+                <code>QuizLessonView</code> didn't pass <code>monacoTheme</code>{" "}
+                or <code>registerThemes</code> down to <code>QuizLesson</code>.
+                Added those two props to <code>QuizLessonProps</code>, threaded
+                them through <code>QuizBody</code> and <code>QuizInner</code>{" "}
+                into <code>CodeMarkdownPane</code>, and the route now reads from{" "}
                 <code>useTheme()</code> (same pattern as{" "}
                 <code>CodeLessonView</code>).
               </TransparencyLogEntry>
@@ -501,92 +573,88 @@ function AITransparency() {
                 date="2026-11-20"
                 title="Optional file tree in code lessons."
               >
-                Code lessons can now opt into the full file-tree panel
-                (rename / create / delete), the same{" "}
-                <code>ProjectFilesPanel</code> the playground uses, via a
-                new <code>showFileTree</code> boolean on{" "}
-                <code>CodeLessonDef</code>. When set, the files column
-                mounts open by default with a close (X) button in its
-                header; closing hides the column and surfaces a
-                sidebar-toggle icon before the editor pane's title to
-                reopen it. The plumbing adds a <code>titleLeading</code>{" "}
-                slot to <code>PanelFrame</code> and threads{" "}
-                <code>editorTitleLeading</code> plus{" "}
-                <code>filesActions</code> through{" "}
-                <code>CodeRunnerShell</code> and <code>CodeRunner</code>.
-                Lessons without the flag render exactly as before.
+                Code lessons can now opt into the full file-tree panel (rename /
+                create / delete), the same <code>ProjectFilesPanel</code> the
+                playground uses, via a new <code>showFileTree</code> boolean on{" "}
+                <code>CodeLessonDef</code>. When set, the files column mounts
+                open by default with a close (X) button in its header; closing
+                hides the column and surfaces a sidebar-toggle icon before the
+                editor pane's title to reopen it. The plumbing adds a{" "}
+                <code>titleLeading</code> slot to <code>PanelFrame</code> and
+                threads <code>editorTitleLeading</code> plus{" "}
+                <code>filesActions</code> through <code>CodeRunnerShell</code>{" "}
+                and <code>CodeRunner</code>. Lessons without the flag render
+                exactly as before.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Lesson progress on home + soft clear in settings."
               >
-                Extended the <code>lesson_started</code> table with a
-                nullable <code>disabled</code> flag (migration 0013) and
-                added <code>disableAllLessonsStarted</code> plus{" "}
+                Extended the <code>lesson_started</code> table with a nullable{" "}
+                <code>disabled</code> flag (migration 0013) and added{" "}
+                <code>disableAllLessonsStarted</code> plus{" "}
                 <code>detachAllLessonProjects</code> (which nulls{" "}
                 <code>project.lesson_slug</code> for the user's lesson
                 projects). The home-page index and in-lesson breadcrumb
                 navigator both get a route loader that fetches the user's
                 started-lesson ids and feeds them through a new{" "}
-                <code>applyStatuses</code> helper so lessons render as
-                "in progress" on first visit. After{" "}
-                <code>markLessonStarted</code> succeeds the lesson route
-                invalidates to refresh the breadcrumb. Settings gets a new{" "}
-                <code>#lesson-progress</code> section with a two-step
-                "Clear all lesson progress" button; clearing fires a new{" "}
-                <code>clearAllLessonProgress</code> server fn, wipes the
-                per-tab <code>lesson-started:</code> session-storage
-                guards, and invalidates — lesson projects stay accessible
-                from the playground with their titles intact.
+                <code>applyStatuses</code> helper so lessons render as "in
+                progress" on first visit. After <code>markLessonStarted</code>{" "}
+                succeeds the lesson route invalidates to refresh the breadcrumb.
+                Settings gets a new <code>#lesson-progress</code> section with a
+                two-step "Clear all lesson progress" button; clearing fires a
+                new <code>clearAllLessonProgress</code> server fn, wipes the
+                per-tab <code>lesson-started:</code> session-storage guards, and
+                invalidates — lesson projects stay accessible from the
+                playground with their titles intact.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Three-dot editor menu in code lessons."
               >
-                The three-dot <code>EditorActionsMenu</code> that already
-                lived in the playground editor header is now mounted in
-                code-lesson views too, next to the autosave indicator. The
-                lesson route builds a starter descriptor from the lesson's
-                resolved starter (falling back to a synthesized{" "}
-                <code>lesson</code>-id entry when a lesson has no starter),
-                so Reset-to-starter and Export work the same way they do
-                on the playground.
+                The three-dot <code>EditorActionsMenu</code> that already lived
+                in the playground editor header is now mounted in code-lesson
+                views too, next to the autosave indicator. The lesson route
+                builds a starter descriptor from the lesson's resolved starter
+                (falling back to a synthesized <code>lesson</code>-id entry when
+                a lesson has no starter), so Reset-to-starter and Export work
+                the same way they do on the playground.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Lesson-started D1 table."
               >
-                Added a <code>lesson_started</code> table (migration 0012)
-                keyed by <code>id</code> with <code>user_id</code>,{" "}
+                Added a <code>lesson_started</code> table (migration 0012) keyed
+                by <code>id</code> with <code>user_id</code>,{" "}
                 <code>lesson_id</code>, and <code>created_at</code>, plus an
                 index on <code>user_id</code>. New data helpers{" "}
                 <code>recordLessonStarted</code>,{" "}
                 <code>listLessonsStarted</code>, and{" "}
                 <code>hasStartedLesson</code>, exposed via{" "}
-                <code>markLessonStarted</code> /{" "}
-                <code>loadLessonsStarted</code> server fns. The lesson route
-                fires <code>markLessonStarted</code> once per lesson per
-                browser session (guarded by <code>sessionStorage</code>) on
-                client-side mount, swallowing errors so unauthenticated
-                visits don't break the page.
+                <code>markLessonStarted</code> / <code>loadLessonsStarted</code>{" "}
+                server fns. The lesson route fires{" "}
+                <code>markLessonStarted</code> once per lesson per browser
+                session (guarded by <code>sessionStorage</code>) on client-side
+                mount, swallowing errors so unauthenticated visits don't break
+                the page.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
                 title="Copy Markdown visibility toggle in settings."
               >
                 Added a nullable <code>show_markdown_copy</code> column on{" "}
-                <code>user_config</code> (migration 0011; NULL = default
-                shown) with a <code>setShowMarkdownCopy</code> server fn and
-                a <code>useShowMarkdownCopy()</code> hook on the shared
-                user context. Settings page gets a new, id-anchored{" "}
+                <code>user_config</code> (migration 0011; NULL = default shown)
+                with a <code>setShowMarkdownCopy</code> server fn and a{" "}
+                <code>useShowMarkdownCopy()</code> hook on the shared user
+                context. Settings page gets a new, id-anchored{" "}
                 <code>#markdown-copy</code> section with a switch, and the
-                existing Language / Editor theme / Tab size sections
-                picked up section <code>id</code>s for deep-linking. The
-                lesson route computes <code>markdownUrl</code> only when
-                the setting is on — <code>LessonArticlePane</code> and{" "}
-                <code>QuizLesson</code> already guard on a truthy URL;{" "}
-                <code>ReadingLesson.markdownUrl</code> became optional with
-                a <code>&lt;Show&gt;</code> around <code>MarkdownCopy</code>.
+                existing Language / Editor theme / Tab size sections picked up
+                section <code>id</code>s for deep-linking. The lesson route
+                computes <code>markdownUrl</code> only when the setting is on —{" "}
+                <code>LessonArticlePane</code> and <code>QuizLesson</code>{" "}
+                already guard on a truthy URL;{" "}
+                <code>ReadingLesson.markdownUrl</code> became optional with a{" "}
+                <code>&lt;Show&gt;</code> around <code>MarkdownCopy</code>.
               </TransparencyLogEntry>
               <TransparencyLogEntry
                 date="2026-11-20"
@@ -675,9 +743,7 @@ function AITransparency() {
                 <code>web/e2e/project-persistence.spec.ts</code> covers the edit
                 → reload round-trip. Lesson-route persistence is still deferred
                 pending a lesson-identity decision (see{" "}
-                <code>
-                  docs/agent-output/editor-state-and-data-flow.md
-                </code>
+                <code>docs/agent-output/editor-state-and-data-flow.md</code>
                 ).
               </TransparencyLogEntry>
               <TransparencyLogEntry

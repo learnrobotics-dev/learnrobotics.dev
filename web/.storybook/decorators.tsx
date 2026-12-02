@@ -1,7 +1,5 @@
 import { createJSXDecorator } from "storybook-solidjs-vite";
-import { SessionProvider } from "~/lib/session-context";
-import { ThemeProvider } from "~/lib/theme-context";
-import type { SessionSummary } from "~/lib/session";
+import { UserDataProvider, type SessionSummary } from "@learnrobotics/db";
 import {
   EnvironmentProvider,
   type Environment,
@@ -10,11 +8,9 @@ import adaPfp from "./AdaLovelacePfp.jpg";
 
 export function withSession(session: SessionSummary) {
   return createJSXDecorator((Story) => (
-    <SessionProvider session={() => session}>
-      <ThemeProvider>
-        <Story />
-      </ThemeProvider>
-    </SessionProvider>
+    <UserDataProvider session={() => session}>
+      <Story />
+    </UserDataProvider>
   ));
 }
 
@@ -32,8 +28,13 @@ export const signedInSession: SessionSummary = {
   image: adaPfp,
   isAnonymous: false,
   isAdmin: false,
-  theme: "light",
-  monacoTheme: null,
+  themeKind: "light",
+  systemPrompt: null,
+  codeSystemPrompt: null,
+  tabSize: null,
+  showMarkdownCopy: null,
+  favoriteLightTheme: null,
+  favoriteDarkTheme: null,
 };
 
 export const signedInAdminSession: SessionSummary = {
@@ -49,6 +50,11 @@ export const anonymousSession: SessionSummary = {
   image: null,
   isAnonymous: true,
   isAdmin: false,
-  theme: null,
-  monacoTheme: null,
+  themeKind: null,
+  systemPrompt: null,
+  codeSystemPrompt: null,
+  tabSize: null,
+  showMarkdownCopy: null,
+  favoriteLightTheme: null,
+  favoriteDarkTheme: null,
 };

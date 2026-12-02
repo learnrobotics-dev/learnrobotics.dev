@@ -10,9 +10,7 @@ const rawFiles = import.meta.glob<string>(
 
 const BASE_LOCALE = "en";
 
-function parseLessonFilename(
-  name: string,
-): { locale: string } | undefined {
+function parseLessonFilename(name: string): { locale: string } | undefined {
   const m = name.match(/^\d+-.+\.([a-z-]+)\.(?:mdx|tsx)$/);
   return m ? { locale: m[1]! } : undefined;
 }

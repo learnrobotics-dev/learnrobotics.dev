@@ -449,8 +449,9 @@ function UserDetails(props: { userId: string }) {
                         Config
                       </div>
                     </Show>
-                    <KV k="Theme" v={c().theme ?? "—"} />
-                    <KV k="Monaco theme" v={c().monacoTheme ?? "—"} />
+                    <KV k="Theme mode" v={c().themeKind ?? "system"} />
+                    <KV k="Favorite light" v={c().favoriteLightTheme ?? "—"} />
+                    <KV k="Favorite dark" v={c().favoriteDarkTheme ?? "—"} />
                     <KV
                       k="Reading prompt"
                       v={c().systemPrompt ? "custom" : "default"}

@@ -1,18 +1,23 @@
-import { onCleanup, onMount, Show } from "solid-js";
+import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { AiFillGithub } from "solid-icons/ai/AiFillGithub";
 import { AiOutlineInfoCircle } from "solid-icons/ai/AiOutlineInfoCircle";
+import { AiOutlineCloudDownload } from "solid-icons/ai/AiOutlineCloudDownload";
 import { authClient } from "~/lib/auth-client";
 import { useSession } from "@learnrobotics/db";
 import { m } from "~/paraglide/messages";
 import { localizeHref } from "~/paraglide/runtime";
 import { Logo, LogoSquare } from "@learnrobotics/ui";
 import { ThemeToggle } from "../ThemeToggle/ThemeToggle";
+import { AppThemePickerButton } from "../ThemePicker/AppThemePickerButton";
 import { ProfileMenu } from "../ProfileMenu/ProfileMenu";
 import { EnvironmentBadge } from "./EnvironmentBadge";
 import { BreadcrumbNav, type BreadcrumbCrumbs } from "./BreadcrumbNav";
+import { OfflineModal } from "~/offline/OfflineModal";
+import { registerInstallPromptListeners } from "~/offline/install-prompt-store";
 
 export function TopBar(props: { crumbs?: BreadcrumbCrumbs } = {}) {
   const session = useSession();
+  const [offlineOpen, setOfflineOpen] = createSignal(false);
 
   async function onGithub() {
     await authClient.signIn.social({
@@ -23,6 +28,10 @@ export function TopBar(props: { crumbs?: BreadcrumbCrumbs } = {}) {
 
   let headerEl: HTMLElement | undefined;
   onMount(() => {
+    // beforeinstallprompt only fires once per visit — stash it on first
+    // render so the OfflineModal can prompt later even if the event
+    // arrives before the user opens the modal.
+    registerInstallPromptListeners();
     if (!headerEl) return;
     const update = () => {
       document.documentElement.style.setProperty(
@@ -80,7 +89,7 @@ export function TopBar(props: { crumbs?: BreadcrumbCrumbs } = {}) {
         </div>
         <div class="flex items-center gap-2.5">
           <a
-            href="https://github.com/kennanhunter/learnrobotics.dev"
+            href="https://github.com/learnrobotics-dev/learnrobotics.dev"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="View source on GitHub"
@@ -88,7 +97,16 @@ export function TopBar(props: { crumbs?: BreadcrumbCrumbs } = {}) {
           >
             <AiFillGithub />
           </a>
+          <button
+            type="button"
+            aria-label="Offline access"
+            onClick={() => setOfflineOpen(true)}
+            class="rounded border border-background-offset p-1 text-base hover:bg-background-offset"
+          >
+            <AiOutlineCloudDownload />
+          </button>
           <ThemeToggle />
+          <AppThemePickerButton />
           <Show
             when={session() && !session()!.isAnonymous}
             fallback={
@@ -140,6 +158,10 @@ export function TopBar(props: { crumbs?: BreadcrumbCrumbs } = {}) {
           </a>
         </div>
       </Show>
+      <OfflineModal
+        open={offlineOpen()}
+        onClose={() => setOfflineOpen(false)}
+      />
     </header>
   );
 }

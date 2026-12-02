@@ -22,7 +22,7 @@ export function ErrorPage(props: ErrorPageProps): JSX.Element {
       >
         <Logo />
       </a>
-      <p class="font-mono text-sm tracking-widest text-blue uppercase mb-3">
+      <p class="font-mono text-sm tracking-widest text-accent-primary uppercase mb-3">
         {m.error_label({ code: props.code })}
       </p>
       <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight mb-4">
