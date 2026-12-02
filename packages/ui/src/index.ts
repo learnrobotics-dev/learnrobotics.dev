@@ -17,10 +17,7 @@ export {
   type FileTreeProps,
   collectAllDirectoryKeys,
 } from "./FileTree/FileTree";
-export {
-  TreeNode,
-  type FileTreeAction,
-} from "./FileTree/types";
+export { TreeNode, type FileTreeAction } from "./FileTree/types";
 export {
   generateDirectoryTree,
   flattenVisible,
@@ -32,8 +29,12 @@ export { FIRST, FirstCopyright } from "./FIRST/FIRST";
 export { Logo } from "./Logo/Logo";
 export { LogoSquare } from "./LogoSquare/LogoSquare";
 export {
+  ModalManagerProvider,
   ModalProvider,
   useModal,
+  showModal,
+  showPanel,
+  closeModal,
   type OverlayAnchor,
   type OverlayOptions,
   type OverlayPlacement,
@@ -41,21 +42,16 @@ export {
   type OverlayVariant,
 } from "./ModalManager/ModalManager";
 export { TransparencyLogEntry } from "./TransparencyLogEntry/TransparencyLogEntry";
-export {
-  useConfirm,
-  type ConfirmOptions,
-} from "./ConfirmDialog/ConfirmDialog";
+export { useConfirm, type ConfirmOptions } from "./ConfirmDialog/ConfirmDialog";
 export {
   StatusIcon,
   statusLabel,
+  defaultStatusLabels,
+  type StatusLabels,
   type LessonStatus,
 } from "./StatusIcon/StatusIcon";
 export { StatusIconHover } from "./StatusIcon/StatusIconHover";
-export {
-  Note,
-  type NoteProps,
-  type NoteVariant,
-} from "./Note/Note";
+export { Note, type NoteProps, type NoteVariant } from "./Note/Note";
 export {
   Citation,
   CitationsProvider,

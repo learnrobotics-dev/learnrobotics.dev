@@ -29,10 +29,12 @@ const VARIANTS: Record<NoteVariant, VariantStyle> = {
     titleClass: "text-foreground",
   },
   info: {
-    container: "border-l-blue bg-blue/5 text-foreground",
-    icon: () => <AiOutlineInfoCircle class="h-4 w-4 text-blue" />,
+    container: "border-l-diagnostic-info bg-diagnostic-info/5 text-foreground",
+    icon: () => (
+      <AiOutlineInfoCircle class="h-4 w-4 text-diagnostic-info" />
+    ),
     defaultTitle: "Info",
-    titleClass: "text-blue",
+    titleClass: "text-diagnostic-info",
   },
   important: {
     container: "border-l-primary bg-primary/5 text-foreground",
@@ -41,10 +43,10 @@ const VARIANTS: Record<NoteVariant, VariantStyle> = {
     titleClass: "text-primary",
   },
   warning: {
-    container: "border-l-red bg-red/5 text-foreground",
-    icon: () => <AiFillWarning class="h-4 w-4 text-red" />,
+    container: "border-l-diagnostic-error bg-diagnostic-error/5 text-foreground",
+    icon: () => <AiFillWarning class="h-4 w-4 text-diagnostic-error" />,
     defaultTitle: "Warning",
-    titleClass: "text-red",
+    titleClass: "text-diagnostic-error",
   },
 };
 

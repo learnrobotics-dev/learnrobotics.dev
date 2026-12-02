@@ -57,7 +57,7 @@ function ConfirmBody(props: ConfirmOptions & { close: () => void }) {
           onClick={run}
           class={
             props.destructive
-              ? "rounded border border-red/40 bg-red/10 px-3 py-1 text-xs text-red hover:bg-red/20"
+              ? "rounded border border-accent-danger/40 bg-accent-danger/10 px-3 py-1 text-xs text-accent-danger hover:bg-accent-danger/20"
               : "rounded border border-primary bg-primary px-3 py-1 text-xs text-background hover:bg-primary/90"
           }
         >

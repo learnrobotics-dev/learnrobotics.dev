@@ -20,7 +20,7 @@ export const AllStates: Story = {
         (status) => (
           <li class="flex items-center gap-2">
             <StatusIcon status={status} />
-            <span>{statusLabel[status]}</span>
+            <span>{statusLabel(status)}</span>
           </li>
         ),
       )}
