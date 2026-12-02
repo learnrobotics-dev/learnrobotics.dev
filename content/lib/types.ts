@@ -48,9 +48,7 @@ export type CodeLessonDef = LessonBase & {
 
 /** Discriminated union so we can add richer completion kinds later
  * without a breaking rename. */
-export type CodeCompletionCondition =
-  | { kind: "finish" }
-  | { kind: "tests" };
+export type CodeCompletionCondition = { kind: "finish" } | { kind: "tests" };
 
 export type SnippetLanguage = "java" | "markdown";
 
@@ -69,9 +67,14 @@ export type SimLessonDef = LessonBase & {
   recording?: string;
 };
 
+// Quiz meta lives in meta.<locale>.ts; the questions array lives in the
+// sibling body.<locale>.tsx (default-exported). The index-builder joins
+// them, so the runtime shape always carries `questions`. Meta files
+// authored on their own don't declare it, so the field is optional at
+// the type level; `IndexedQuizLesson` narrows it to required.
 export type QuizLessonDef = LessonBase & {
   kind: "quiz";
-  questions: readonly QuizQuestion[];
+  questions?: readonly QuizQuestion[];
 };
 
 export type LessonDef =

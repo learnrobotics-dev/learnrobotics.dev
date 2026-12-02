@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@learnrobotics/editor": "workspace:*",
+    "@learnrobotics/themes": "workspace:*",
     "@learnrobotics/ui": "workspace:*",
     "chart.js": "^4.6.1",
     "solid-icons": "catalog:"
