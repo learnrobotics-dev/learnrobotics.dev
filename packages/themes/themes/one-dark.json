@@ -1,0 +1,39 @@
+{
+  "name": "One Dark",
+  "description": "Atom's beloved dark palette, ported from One Dark Pro.",
+  "kind": "dark",
+  "monacoBase": "vs-dark",
+  "source": "community",
+  "colors": {
+    "app.background": "#282c34",
+    "app.backgroundOffset": "#21252b",
+    "app.foreground": "#abb2bf",
+    "app.foregroundMuted": "#9199a6",
+    "app.foregroundSubtle": "#5c6370",
+    "app.border": "#3b4048",
+    "accent.primary": "#61afef",
+    "accent.danger": "#e06c75",
+
+    "editor.background": "#282c34",
+    "editor.foreground": "#abb2bf",
+    "editor.selectionBackground": "#3e4451",
+    "editor.lineHighlight": "#2c313a",
+    "editor.cursorColor": "#528bff",
+
+    "diagnostic.errorForeground": "#e06c75",
+    "diagnostic.warningForeground": "#e5c07b",
+    "diagnostic.infoForeground": "#61afef",
+    "diagnostic.hintForeground": "#98c379",
+    "diagnostic.successForeground": "#98c379"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#c678dd" } },
+    { "scope": "string", "settings": { "foreground": "#98c379" } },
+    { "scope": "number", "settings": { "foreground": "#d19a66" } },
+    { "scope": "comment", "settings": { "foreground": "#5c6370" } },
+    { "scope": "function", "settings": { "foreground": "#61afef" } },
+    { "scope": "type", "settings": { "foreground": "#e5c07b" } },
+    { "scope": "variable", "settings": { "foreground": "#e06c75" } },
+    { "scope": "operator", "settings": { "foreground": "#56b6c2" } }
+  ]
+}

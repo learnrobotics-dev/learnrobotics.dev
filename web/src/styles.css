@@ -2,25 +2,106 @@
 @import "./prose.css";
 @source "../../packages/editor/src/**/*.{ts,tsx}";
 @source "../../packages/ui/src/**/*.{ts,tsx}";
+@source "../../packages/themes/src/**/*.{ts,tsx}";
 @source "../../content/**/*.{ts,tsx,mdx}";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/**
+ * Palette-driven Tailwind utilities. The themes package
+ * (`@learnrobotics/themes`) emits a `[data-palette="<id>"]` CSS block
+ * for every palette the moment `applyPalette` runs. The `@theme` block
+ * below maps each role to a `--color-*` entry, which Tailwind v4 turns
+ * into utilities (`bg-foo`, `text-foo`, `border-foo`). Short chrome
+ * aliases (primary, background, background-offset, foreground-muted,
+ * foreground-subtle) stay — they're descriptive, not misleading.
+ *
+ * `red`/`blue`/`green` aliases are intentionally absent. They were
+ * ambiguous (e.g. `text-green` historically pointed at
+ * `diagnostic.infoForeground`, which most palettes render as blue) and
+ * hid semantic intent. Use the role-named utilities instead:
+ *   error state           → text-diagnostic-error
+ *   destructive action    → text-accent-danger
+ *   primary action / link → text-accent-primary
+ *   info note             → text-diagnostic-info
+ *   success / complete    → text-diagnostic-success
+ */
 @theme {
   --color-*: initial;
-  --color-red: #ed1c24;
-  --color-blue: #0066b3;
-  --color-green: light-dark(#0a8f3c, #34d27a);
-  --color-primary: light-dark(#121212, #fffbfc);
-  --color-background: light-dark(#f6f3f4, #121212);
-  --color-background-offset: light-dark(#e2dedf, #30332e);
-  --color-foreground-muted: light-dark(#5a5859, #f4f0f1);
-  --color-foreground-subtle: light-dark(#6b6869, #bab6b7);
+
+  /* Chrome aliases — used across already-written components. */
+  --color-primary: var(--palette-app-foreground);
+  --color-background: var(--palette-app-background);
+  --color-background-offset: var(--palette-app-backgroundOffset);
+  --color-foreground-muted: var(--palette-app-foregroundMuted);
+  --color-foreground-subtle: var(--palette-app-foregroundSubtle);
+
+  /* Role-named utilities — explicit semantic names.
+   * Role dots become dashes, matching the CSS-var form. */
+  --color-app-background: var(--palette-app-background);
+  --color-app-backgroundOffset: var(--palette-app-backgroundOffset);
+  --color-app-foreground: var(--palette-app-foreground);
+  --color-app-foregroundMuted: var(--palette-app-foregroundMuted);
+  --color-app-foregroundSubtle: var(--palette-app-foregroundSubtle);
+  --color-app-border: var(--palette-app-border);
+  --color-accent-primary: var(--palette-accent-primary);
+  --color-accent-danger: var(--palette-accent-danger);
+  --color-editor-background: var(--palette-editor-background);
+  --color-editor-foreground: var(--palette-editor-foreground);
+  --color-editor-selectionBackground: var(--palette-editor-selectionBackground);
+  --color-editor-lineHighlight: var(--palette-editor-lineHighlight);
+  --color-editor-cursorColor: var(--palette-editor-cursorColor);
+  --color-diagnostic-error: var(--palette-diagnostic-errorForeground);
+  --color-diagnostic-warning: var(--palette-diagnostic-warningForeground);
+  --color-diagnostic-info: var(--palette-diagnostic-infoForeground);
+  --color-diagnostic-hint: var(--palette-diagnostic-hintForeground);
+  --color-diagnostic-success: var(--palette-diagnostic-successForeground);
+  --color-token-keyword: var(--palette-token-keyword);
+  --color-token-string: var(--palette-token-string);
+  --color-token-number: var(--palette-token-number);
+  --color-token-comment: var(--palette-token-comment);
+  --color-token-function: var(--palette-token-function);
+  --color-token-type: var(--palette-token-type);
+  --color-token-variable: var(--palette-token-variable);
+  --color-token-operator: var(--palette-token-operator);
 }
 
+/**
+ * Baseline palette fallback — when no `[data-palette]` is applied yet
+ * (SSR, Storybook without the decorator, tests), these values keep the
+ * first paint sane. `applyPalette` overrides with concrete palette
+ * values the moment the session loads on the client.
+ */
 @layer base {
   :root {
     color-scheme: light dark;
+
+    --palette-app-background: light-dark(#f6f3f4, #1e1e1e);
+    --palette-app-backgroundOffset: light-dark(#e2dedf, #252526);
+    --palette-app-foreground: light-dark(#121212, #cccccc);
+    --palette-app-foregroundMuted: light-dark(#5a5859, #9d9d9d);
+    --palette-app-foregroundSubtle: light-dark(#6b6869, #6b6b6b);
+    --palette-app-border: light-dark(#d4d0d1, #3c3c3c);
+    --palette-accent-primary: light-dark(#0066b3, #007acc);
+    --palette-accent-danger: light-dark(#ed1c24, #f14c4c);
+    --palette-editor-background: light-dark(#ffffff, #1e1e1e);
+    --palette-editor-foreground: light-dark(#000000, #d4d4d4);
+    --palette-editor-selectionBackground: light-dark(#add6ff, #264f78);
+    --palette-editor-lineHighlight: light-dark(#f3f3f3, #2a2d2e);
+    --palette-editor-cursorColor: light-dark(#000000, #aeafad);
+    --palette-diagnostic-errorForeground: light-dark(#e51400, #f14c4c);
+    --palette-diagnostic-warningForeground: light-dark(#bf8803, #cca700);
+    --palette-diagnostic-infoForeground: light-dark(#1a85ff, #3794ff);
+    --palette-diagnostic-hintForeground: light-dark(#6c6c6c, #b1b1b1);
+    --palette-diagnostic-successForeground: light-dark(#107c10, #89d185);
+    --palette-token-keyword: light-dark(#0000ff, #569cd6);
+    --palette-token-string: light-dark(#a31515, #ce9178);
+    --palette-token-number: light-dark(#098658, #b5cea8);
+    --palette-token-comment: light-dark(#008000, #6a9955);
+    --palette-token-function: light-dark(#795e26, #dcdcaa);
+    --palette-token-type: light-dark(#267f99, #4ec9b0);
+    --palette-token-variable: light-dark(#001080, #9cdcfe);
+    --palette-token-operator: light-dark(#000000, #d4d4d4);
   }
   :root.light {
     color-scheme: light;
