@@ -57,9 +57,7 @@ export function ensureBundle(
 
     const result: BundlePreopen = {
       mountPath: entry.mountPath,
-      classpath: entry.classpathJars.map(
-        (jar) => `${entry.mountPath}/${jar}`,
-      ),
+      classpath: entry.classpathJars.map((jar) => `${entry.mountPath}/${jar}`),
       tree,
     };
     cached.set(name, result);

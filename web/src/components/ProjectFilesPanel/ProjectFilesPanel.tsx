@@ -185,7 +185,7 @@ export function ProjectFilesPanel() {
               class="w-full rounded border border-background-offset bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
             />
             <Show when={error()}>
-              <span class="px-1 text-[10px] text-red">{error()}</span>
+              <span class="px-1 text-[10px] text-diagnostic-error">{error()}</span>
             </Show>
           </div>
         </Show>

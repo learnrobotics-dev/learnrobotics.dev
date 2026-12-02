@@ -5,10 +5,7 @@ import {
   buildReadingCopyBundle,
 } from "@learnrobotics/editor";
 import { MarkdownRenderContext } from "@learnrobotics/editor/mdx";
-import {
-  CitationList,
-  CitationsProvider,
-} from "@learnrobotics/ui";
+import { CitationList, CitationsProvider } from "@learnrobotics/ui";
 import { requireUser, summarizeSession } from "@learnrobotics/db/data";
 import { findLesson, getContentIndex } from "~/lib/content";
 import { htmlToMarkdown } from "~/lib/html-to-markdown";
@@ -29,6 +26,9 @@ const handler = async ({
   );
   if (!hit) return new Response("lesson not found", { status: 404 });
 
+  if (hit.lesson.kind === "quiz") {
+    return new Response("quiz lessons have no markdown body", { status: 404 });
+  }
   const Body = hit.lesson.Body;
   // Mirror ReadingLesson's wrapper tree so components that depend on a
   // provider (currently <Citation>, which registers against <CitationsProvider>)

@@ -39,7 +39,7 @@ This is a in development project for teaching FIRST programming
 ## Cloning
 
 ```sh
-git clone git@github.com:KennanHunter/learnrobotics.dev.git
+git clone git@github.com:learnrobotics-dev/learnrobotics.dev.git
 ```
 
 If you clone without recursive, run

@@ -42,7 +42,11 @@ export async function recordLessonFinished(
     .limit(1);
   if (existing[0]) {
     const row = existing[0];
-    return { id: row.id, lessonId: row.lessonId, createdAt: toMs(row.createdAt) };
+    return {
+      id: row.id,
+      lessonId: row.lessonId,
+      createdAt: toMs(row.createdAt),
+    };
   }
   const id = crypto.randomUUID();
   const now = new Date();

@@ -1,16 +1,15 @@
 import type { Preview } from "storybook-solidjs-vite";
-import { withThemeByClassName } from "@storybook/addon-themes";
+import {
+  themeDecorator,
+  themeGlobalTypes,
+} from "@learnrobotics/themes/storybook";
 import "~/styles.css";
 import "./preview.css";
 
+export const globalTypes = themeGlobalTypes;
+
 const preview: Preview = {
-  decorators: [
-    withThemeByClassName({
-      themes: { light: "light", dark: "dark" },
-      defaultTheme: "light",
-      parentSelector: "html",
-    }),
-  ],
+  decorators: [themeDecorator],
   parameters: {
     controls: {
       matchers: {

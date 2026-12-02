@@ -8,8 +8,16 @@ import type {
   LessonStatus,
 } from "~/lib/content";
 import { useModal } from "@learnrobotics/ui";
-import { StatusIcon, statusLabel } from "@learnrobotics/ui";
+import { StatusIcon, statusLabel, type StatusLabels } from "@learnrobotics/ui";
 import { localizeHref } from "~/paraglide/runtime";
+import { m } from "~/paraglide/messages";
+
+const breadcrumbStatusLabels = (): StatusLabels => ({
+  todo: m.lesson_status_todo(),
+  "in-progress": m.lesson_status_in_progress(),
+  done: m.lesson_status_done(),
+  "placement-passed": m.lesson_status_placement_passed(),
+});
 
 export type BreadcrumbCrumbs = {
   index: ContentIndex;
@@ -231,7 +239,7 @@ function RatioBar(props: { done: number; total: number }) {
   return (
     <span class="flex shrink-0 items-center gap-2">
       <span class="h-1.5 w-16 overflow-hidden rounded-full bg-background-offset/70">
-        <span class="block h-full bg-green" style={{ width: `${pct()}%` }} />
+        <span class="block h-full bg-diagnostic-success" style={{ width: `${pct()}%` }} />
       </span>
       <span class="w-10 text-right font-mono text-xs text-foreground-subtle">
         {props.done}/{props.total}
@@ -244,8 +252,8 @@ function StatusDot(props: { status: LessonStatus }) {
   return (
     <span
       class="flex shrink-0 items-center gap-2 font-mono text-xs text-foreground-subtle"
-      aria-label={statusLabel[props.status]}
-      title={statusLabel[props.status]}
+      aria-label={statusLabel(props.status, breadcrumbStatusLabels())}
+      title={statusLabel(props.status, breadcrumbStatusLabels())}
     >
       <StatusIcon status={props.status} />
     </span>

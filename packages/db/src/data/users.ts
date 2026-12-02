@@ -26,8 +26,9 @@ export type AdminUserDetails = {
   createdAt: number;
   updatedAt: number;
   config: {
-    theme: string | null;
-    monacoTheme: string | null;
+    themeKind: string | null;
+    favoriteLightTheme: string | null;
+    favoriteDarkTheme: string | null;
     systemPrompt: string | null;
     codeSystemPrompt: string | null;
   } | null;
@@ -165,8 +166,9 @@ export async function readUserDetails(
     updatedAt: toMs(u.updatedAt),
     config: cfg
       ? {
-          theme: cfg.theme ?? null,
-          monacoTheme: cfg.monacoTheme ?? null,
+          themeKind: cfg.themeKind ?? null,
+          favoriteLightTheme: cfg.favoriteLightTheme ?? null,
+          favoriteDarkTheme: cfg.favoriteDarkTheme ?? null,
           systemPrompt: cfg.systemPrompt ?? null,
           codeSystemPrompt: cfg.codeSystemPrompt ?? null,
         }

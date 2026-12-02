@@ -45,10 +45,7 @@ export type Providers = {
 };
 
 export type PipelinePhase =
-  | "fetching-deps"
-  | "deps-ready"
-  | "compiling"
-  | "running";
+  "fetching-deps" | "deps-ready" | "compiling" | "running";
 
 export type PipelineHooks = {
   onPhase?: (phase: PipelinePhase) => void;

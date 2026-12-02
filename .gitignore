@@ -12,3 +12,7 @@ crates/teavm-javac/**/build/
 
 .vitest-attachments
 test-browser
+
+hardware-ref
+
+packages/bundling/work

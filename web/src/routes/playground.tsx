@@ -9,7 +9,7 @@ import {
   CodeRunnerProvider,
   useCodeRunner,
 } from "@learnrobotics/editor/variants/code-runner";
-import { autoThemeFor, registerThemes } from "~/lib/monaco-themes";
+import { registerAllThemes, resolvePaletteId } from "@learnrobotics/themes";
 import { useTabSize, useTheme } from "@learnrobotics/db";
 import { m } from "~/paraglide/messages";
 import { resolveStarter } from "~/lib/starters";
@@ -55,8 +55,13 @@ function loadLocalDraft(starterId: string): SeededStarter | null {
 function Playground() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { effectiveTheme, monacoTheme } = useTheme();
-  const monacoThemeName = () => monacoTheme() ?? autoThemeFor(effectiveTheme());
+  const { effectiveTheme, favoriteLight, favoriteDark } = useTheme();
+  const monacoThemeName = () =>
+    resolvePaletteId({
+      favoriteLight: favoriteLight(),
+      favoriteDark: favoriteDark(),
+      effectiveKind: effectiveTheme(),
+    });
   const tabSize = useTabSize();
 
   return (
@@ -173,7 +178,7 @@ function Workbench(props: {
     <ErrorBoundary
       fallback={(err, reset) => (
         <div class="p-6 text-sm">
-          <div class="font-mono text-red">
+          <div class="font-mono text-diagnostic-error">
             Workbench crashed:{" "}
             {err instanceof Error ? err.message : String(err)}
           </div>
@@ -205,7 +210,7 @@ function Workbench(props: {
         <CodeRunner
           monacoTheme={props.monacoThemeName}
           tabSize={props.tabSize}
-          registerThemes={registerThemes}
+          registerThemes={registerAllThemes}
           dispatcher={dispatcher}
           toolbarLeft={() => (
             <>

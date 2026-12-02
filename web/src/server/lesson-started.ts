@@ -42,20 +42,20 @@ export const loadLessonsStarted = createServerFn({ method: "GET" }).handler(
   },
 );
 
-export const clearAllLessonProgress = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const user = await requireUser();
-    await disableAllLessonsStarted(user.id);
-    await disableAllLessonsFinished(user.id);
-    const detached = await detachAllBoundProjects(user.id);
-    const deletedQuizResults = await deleteAllQuizResults(user.id);
-    log.info(
-      { userId: user.id, detached, deletedQuizResults },
-      "clearAllLessonProgress",
-    );
-    return { detached, deletedQuizResults };
-  },
-);
+export const clearAllLessonProgress = createServerFn({
+  method: "POST",
+}).handler(async () => {
+  const user = await requireUser();
+  await disableAllLessonsStarted(user.id);
+  await disableAllLessonsFinished(user.id);
+  const detached = await detachAllBoundProjects(user.id);
+  const deletedQuizResults = await deleteAllQuizResults(user.id);
+  log.info(
+    { userId: user.id, detached, deletedQuizResults },
+    "clearAllLessonProgress",
+  );
+  return { detached, deletedQuizResults };
+});
 
 export const markLessonFinished = createServerFn({ method: "POST" })
   .validator((data: unknown) => v.parse(MarkStartedSchema, data))

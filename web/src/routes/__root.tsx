@@ -3,10 +3,13 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useMatch,
+  useRouter,
 } from "@tanstack/solid-router";
 import { createEffect } from "solid-js";
 import { HydrationScript, isServer } from "solid-js/web";
 import { createServerFn } from "@tanstack/solid-start";
+import { logger } from "~/lib/logger";
 import {
   EditorDataProvider,
   UserDataProvider,
@@ -14,8 +17,15 @@ import {
 } from "@learnrobotics/db";
 import { getSession } from "~/server/session";
 import { ErrorPage } from "~/components/ErrorPage/ErrorPage";
-import { MonacoPrismStyle } from "~/components/MonacoPrismStyle/MonacoPrismStyle";
-import { ModalProvider } from "@learnrobotics/ui";
+import { ModalManagerProvider } from "@learnrobotics/ui";
+import {
+  applyPalette,
+  buildBaseLayer,
+  buildCatalogStylesheet,
+  builtinThemes,
+  findBuiltinTheme,
+  resolvePaletteId,
+} from "@learnrobotics/themes";
 import {
   EnvironmentProvider,
   type Environment,
@@ -23,6 +33,22 @@ import {
 import { getLocale } from "~/paraglide/runtime";
 import { m } from "~/paraglide/messages";
 import styles from "~/styles.css?url";
+
+// Pre-rendered palette CSS, served inline so the first paint has
+// complete rules before hydration. Two parts:
+//   - Base layer: when `<html>` has no `[data-palette]` yet (user has
+//     never set a mode), `prefers-color-scheme` picks between the two
+//     learnrobotics defaults.
+//   - Catalog: one `:root[data-palette="<id>"] { ... }` block per
+//     built-in so toggling between themes on the client is a cheap
+//     attribute flip, not a `<style>` injection.
+// Emitted once per module load.
+const LEARNROBOTICS_LIGHT = findBuiltinTheme("learnrobotics-light")!;
+const LEARNROBOTICS_DARK = findBuiltinTheme("learnrobotics-dark")!;
+const PALETTE_STYLESHEET = [
+  buildBaseLayer(LEARNROBOTICS_LIGHT, LEARNROBOTICS_DARK),
+  buildCatalogStylesheet(builtinThemes()),
+].join("\n\n");
 
 const fetchEnvironment = createServerFn({ method: "GET" }).handler(
   async (): Promise<Environment | undefined> => {
@@ -35,6 +61,29 @@ const fetchEnvironment = createServerFn({ method: "GET" }).handler(
     }
   },
 );
+
+const rootLog = logger.child({ scope: "route" });
+
+// Render-time error reporter. Called from errorComponent on every route
+// that bubbles up to __root — TanStack's generic "Error in route match:
+// __root__" warning is deliberately vague about *where* it blew up, and
+// we want the actual stack + the route id/pathname in logs, not just on
+// the fallback page.
+function reportRouteError(ctx: {
+  error: unknown;
+  side: "ssr" | "client";
+  routeId?: string;
+  pathname?: string;
+  params?: Record<string, unknown>;
+  search?: Record<string, unknown>;
+}) {
+  const { error, ...rest } = ctx;
+  const err =
+    error instanceof Error
+      ? { message: error.message, stack: error.stack, name: error.name }
+      : { message: String(error) };
+  rootLog.error({ err, ...rest }, "route: unhandled error");
+}
 
 export const Route = createRootRoute({
   head: () => ({
@@ -53,11 +102,16 @@ export const Route = createRootRoute({
     ],
   }),
   beforeLoad: async () => {
-    const [session, environment] = await Promise.all([
-      getSession(),
-      fetchEnvironment(),
-    ]);
-    return { session, environment };
+    try {
+      const [session, environment] = await Promise.all([
+        getSession(),
+        fetchEnvironment(),
+      ]);
+      return { session, environment };
+    } catch (err) {
+      rootLog.error({ err }, "root: beforeLoad failed");
+      throw err;
+    }
   },
   component: RootDocument,
   notFoundComponent: () => (
@@ -69,6 +123,32 @@ export const Route = createRootRoute({
   ),
   errorComponent: (props) => {
     const err = props.error as unknown;
+    // Log first, then render. useMatch() gives us the match that
+    // bubbled to __root — its `fullPath` and `params` narrow down
+    // which route crashed much better than the generic warning.
+    let routeId: string | undefined;
+    let pathname: string | undefined;
+    let params: Record<string, unknown> | undefined;
+    let search: Record<string, unknown> | undefined;
+    try {
+      const router = useRouter();
+      const match = useMatch({ strict: false });
+      routeId = match()?.routeId;
+      pathname = router.state.location.pathname;
+      params = match()?.params as Record<string, unknown> | undefined;
+      search = match()?.search as Record<string, unknown> | undefined;
+    } catch {
+      /* best-effort — if we're outside router context, skip */
+    }
+    reportRouteError({
+      error: err,
+      side: isServer ? "ssr" : "client",
+      routeId,
+      pathname,
+      params,
+      search,
+    });
+
     const message =
       err instanceof Error
         ? err.message
@@ -99,26 +179,53 @@ export const Route = createRootRoute({
 function RootDocument() {
   const ctx = Route.useRouteContext();
 
-  const initialThemeClass = () => {
-    const t = ctx().session?.theme;
-    return t === "dark" || t === "light" ? t : "";
+  // Server-side palette resolution:
+  //   - Explicit `themeKind` ("light" | "dark") → SSR writes
+  //     `[data-palette]` + class so first paint matches the user's
+  //     choice. No flash.
+  //   - `themeKind === null` (never touched, follow system) → SSR
+  //     omits both attributes. The base layer in PALETTE_STYLESHEET
+  //     paints via `prefers-color-scheme`; the client's
+  //     `HtmlThemeClassSync` then applies the specific favorite on
+  //     hydration.
+  const explicitKind = (): "light" | "dark" | null => {
+    const stored = ctx().session?.themeKind;
+    return stored === "light" || stored === "dark" ? stored : null;
+  };
+  const paletteId = (): string | null => {
+    const kind = explicitKind();
+    if (!kind) return null;
+    const s = ctx().session;
+    return resolvePaletteId({
+      favoriteLight: s?.favoriteLightTheme ?? null,
+      favoriteDark: s?.favoriteDarkTheme ?? null,
+      effectiveKind: kind,
+    });
   };
 
   return (
-    <html lang={getLocale()} class={initialThemeClass()}>
+    <html
+      lang={getLocale()}
+      data-palette={paletteId() ?? undefined}
+      class={explicitKind() ?? undefined}
+    >
       <head>
         <HydrationScript />
         <HeadContent />
+        <style
+          id="__learnrobotics-palette-vars__"
+          // eslint-disable-next-line solid/no-innerhtml
+          innerHTML={PALETTE_STYLESHEET}
+        />
       </head>
       <body>
         <UserDataProvider session={() => ctx().session}>
           <HtmlThemeClassSync />
-          <MonacoPrismStyle />
           <EnvironmentProvider environment={() => ctx().environment}>
             <EditorDataProvider>
-              <ModalProvider>
+              <ModalManagerProvider>
                 <Outlet />
-              </ModalProvider>
+              </ModalManagerProvider>
             </EditorDataProvider>
           </EnvironmentProvider>
         </UserDataProvider>
@@ -129,10 +236,15 @@ function RootDocument() {
 }
 
 function HtmlThemeClassSync() {
-  const { effectiveTheme } = useTheme();
+  const { effectiveTheme, favoriteLight, favoriteDark } = useTheme();
   if (!isServer) {
     createEffect(() => {
-      document.documentElement.className = effectiveTheme();
+      const id = resolvePaletteId({
+        favoriteLight: favoriteLight(),
+        favoriteDark: favoriteDark(),
+        effectiveKind: effectiveTheme(),
+      });
+      applyPalette(id);
     });
   }
   return null;

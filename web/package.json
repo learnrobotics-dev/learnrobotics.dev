@@ -33,6 +33,7 @@
     "@learnrobotics/events": "workspace:*",
     "@learnrobotics/runtime": "workspace:*",
     "@learnrobotics/teavm-compiler": "workspace:*",
+    "@learnrobotics/themes": "workspace:*",
     "@learnrobotics/ui": "workspace:*",
     "@learnrobotics/utils": "workspace:*",
     "@learnrobotics/vfs": "workspace:*",
@@ -84,6 +85,11 @@
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-solid": "^2.11.16",
     "vitest": "^4.1.12",
+    "workbox-core": "^7.4.0",
+    "workbox-expiration": "^7.4.0",
+    "workbox-precaching": "^7.4.0",
+    "workbox-routing": "^7.4.0",
+    "workbox-strategies": "^7.4.0",
     "workbox-window": "^7.4.1",
     "wrangler": "^4.162.0"
   }

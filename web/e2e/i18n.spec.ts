@@ -26,6 +26,18 @@ test("pirate landing renders pirate strings", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("pirate landing translates the homepage tagline and CTAs", async ({
+  page,
+}) => {
+  await page.goto("/pirate");
+  await expect(
+    page.getByText(/An opinionated chart t' become a/),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Weigh anchor/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Chart yer rank/ })).toBeVisible();
+  await expect(page.getByText("Underway")).toBeVisible();
+});
+
 test("internal links keep the locale prefix", async ({ page }) => {
   await page.goto("/pirate");
   await expect(

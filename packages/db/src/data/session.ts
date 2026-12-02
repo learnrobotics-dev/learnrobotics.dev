@@ -9,6 +9,7 @@ import { account, userConfig } from "../schema";
 const log = logger.child({ scope: "session" });
 
 export type Theme = "light" | "dark";
+export type ThemeKind = "light" | "dark";
 
 export type SessionSummary = {
   userId: string;
@@ -16,12 +17,17 @@ export type SessionSummary = {
   image: string | null;
   isAnonymous: boolean;
   isAdmin: boolean;
-  theme: Theme | null;
-  monacoTheme: string | null;
+  /** Active mode. NULL = follow system `prefers-color-scheme`. The
+   *  active palette is derived: themeKind === "light" → favoriteLightTheme;
+   *  themeKind === "dark" → favoriteDarkTheme; NULL → favorite for the
+   *  system-reported kind. */
+  themeKind: ThemeKind | null;
   systemPrompt: string | null;
   codeSystemPrompt: string | null;
   tabSize: number | null;
   showMarkdownCopy: boolean | null;
+  favoriteLightTheme: string | null;
+  favoriteDarkTheme: string | null;
 } | null;
 
 type AuthUser = {
@@ -93,12 +99,13 @@ export async function summarizeSession(
     : (getDbEnv().ADMIN_GITHUB_USER_ID ?? "");
   const rows = await getDb()
     .select({
-      theme: userConfig.theme,
-      monacoTheme: userConfig.monacoTheme,
+      themeKind: userConfig.themeKind,
       systemPrompt: userConfig.systemPrompt,
       codeSystemPrompt: userConfig.codeSystemPrompt,
       tabSize: userConfig.tabSize,
       showMarkdownCopy: userConfig.showMarkdownCopy,
+      favoriteLightTheme: userConfig.favoriteLightTheme,
+      favoriteDarkTheme: userConfig.favoriteDarkTheme,
       adminAccountId: account.id,
     })
     .from(userConfig)
@@ -112,9 +119,10 @@ export async function summarizeSession(
     )
     .where(eq(userConfig.userId, user.id));
   const row = rows[0];
-  const theme: Theme | null =
-    row?.theme === "light" || row?.theme === "dark" ? row.theme : null;
-  const monacoTheme = row?.monacoTheme ?? null;
+  const themeKind: ThemeKind | null =
+    row?.themeKind === "light" || row?.themeKind === "dark"
+      ? row.themeKind
+      : null;
   const systemPrompt = row?.systemPrompt ?? null;
   const codeSystemPrompt = row?.codeSystemPrompt ?? null;
   const tabSize =
@@ -123,6 +131,10 @@ export async function summarizeSession(
       : null;
   const showMarkdownCopy =
     typeof row?.showMarkdownCopy === "boolean" ? row.showMarkdownCopy : null;
+  const favoriteLightTheme =
+    typeof row?.favoriteLightTheme === "string" ? row.favoriteLightTheme : null;
+  const favoriteDarkTheme =
+    typeof row?.favoriteDarkTheme === "string" ? row.favoriteDarkTheme : null;
   const isAdmin = Boolean(row?.adminAccountId);
   return {
     userId: user.id,
@@ -130,35 +142,41 @@ export async function summarizeSession(
     image: user.image,
     isAnonymous: user.isAnonymous,
     isAdmin,
-    theme,
-    monacoTheme,
+    themeKind,
     systemPrompt,
     codeSystemPrompt,
     tabSize,
     showMarkdownCopy,
+    favoriteLightTheme,
+    favoriteDarkTheme,
   };
 }
 
-export async function writeTheme(userId: string, theme: Theme | null) {
+export async function writeFavoriteTheme(
+  userId: string,
+  kind: "light" | "dark",
+  themeId: string | null,
+) {
   const db = getDb();
   const now = new Date();
+  const field = kind === "light" ? "favoriteLightTheme" : "favoriteDarkTheme";
   await db
     .insert(userConfig)
     .values({
       userId,
-      theme,
+      [field]: themeId,
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: userConfig.userId,
-      set: { theme, updatedAt: now },
+      set: { [field]: themeId, updatedAt: now },
     });
 }
 
-export async function writeMonacoTheme(
+export async function writeThemeKind(
   userId: string,
-  monacoTheme: string | null,
+  themeKind: ThemeKind | null,
 ) {
   const db = getDb();
   const now = new Date();
@@ -166,13 +184,13 @@ export async function writeMonacoTheme(
     .insert(userConfig)
     .values({
       userId,
-      monacoTheme,
+      themeKind,
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: userConfig.userId,
-      set: { monacoTheme, updatedAt: now },
+      set: { themeKind, updatedAt: now },
     });
 }
 

@@ -51,8 +51,12 @@ import { AiOutlineMenuUnfold } from "solid-icons/ai/AiOutlineMenuUnfold";
 import { findAdjacentLessons } from "@learnrobotics/content";
 import { findLesson, getContentIndex } from "~/lib/content";
 import { resolveStarter } from "~/lib/starters";
+import { startAggressivePrefetch } from "~/offline/prefetcher";
 import { createCodeRunnerWorker } from "~/workers/create-code-runner-worker";
-import { autoThemeFor, registerThemes } from "~/lib/monaco-themes";
+import {
+  registerAllThemes as registerThemes,
+  resolvePaletteId,
+} from "@learnrobotics/themes";
 import { useShowMarkdownCopy, useTabSize, useTheme } from "@learnrobotics/db";
 import { m } from "~/paraglide/messages";
 import { getLocale, localizeHref } from "~/paraglide/runtime";
@@ -159,6 +163,19 @@ function LessonPage() {
       });
   });
 
+  // Walk forward through the rest of the current unit on idle, preloading
+  // each lesson's route chunk + loader data through the SW's runtime
+  // caches. Fires once per lesson-route entry; preloadRoute is dedup'd
+  // internally so re-entry on the same unit is cheap.
+  onMount(() => {
+    if (isServer) return;
+    startAggressivePrefetch(router, {
+      unitSlug: params().unitSlug,
+      chapterSlug: params().chapterSlug,
+      lessonSlug: params().lessonSlug,
+    });
+  });
+
   const lessonId = () =>
     `${params().unitSlug}/${params().chapterSlug}/${params().lessonSlug}`;
 
@@ -199,7 +216,9 @@ function LessonPage() {
             >
               <ReadingLessonView
                 title={hit()!.lesson.title}
-                Body={hit()!.lesson.Body as import("solid-js").Component}
+                Body={
+                  (hit()!.lesson as { Body: import("solid-js").Component }).Body
+                }
                 markdownUrl={markdownUrl()}
                 prev={neighborLink(neighbors().prev)}
                 next={neighborLink(neighbors().next)}
@@ -217,7 +236,7 @@ function LessonPage() {
                 console.error("[lesson route] CodeLessonView threw", err);
                 return (
                   <div class="p-8 text-sm">
-                    <div class="font-mono text-red">
+                    <div class="font-mono text-diagnostic-error">
                       Code lesson crashed:{" "}
                       {err instanceof Error ? err.message : String(err)}
                     </div>
@@ -285,8 +304,13 @@ function CodeLessonView(props: {
   next: NeighborLink;
   onMaybeFinished: () => void;
 }) {
-  const { effectiveTheme, monacoTheme } = useTheme();
-  const monacoThemeName = () => monacoTheme() ?? autoThemeFor(effectiveTheme());
+  const { effectiveTheme, favoriteLight, favoriteDark } = useTheme();
+  const monacoThemeName = () =>
+    resolvePaletteId({
+      favoriteLight: favoriteLight(),
+      favoriteDark: favoriteDark(),
+      effectiveKind: effectiveTheme(),
+    });
   const tabSize = useTabSize();
   const dispatcher = new EventDispatcher();
 
@@ -416,10 +440,10 @@ function CodeLessonView(props: {
   // If the lesson declares a `recording:` id, fetch the R2 bundle client-side
   // and hand it to CodeRunner. The CodeRunner renders the split playback UI.
   const recordingId = (lesson as { recording?: string }).recording;
-  const [recordingPayload, setRecordingPayload] = createSignal<
-    | { events: readonly ReplayEvent[]; audioUrl: string }
-    | null
-  >(null);
+  const [recordingPayload, setRecordingPayload] = createSignal<{
+    events: readonly ReplayEvent[];
+    audioUrl: string;
+  } | null>(null);
   onMount(async () => {
     if (!recordingId) return;
     try {
@@ -441,94 +465,94 @@ function CodeLessonView(props: {
       }
     >
       <CompletionContext.Provider value={completionCtxValue}>
-      <CodeRunnerProvider
-        starter={
-          project()
-            ? { files: project()!.files, activeFile: project()!.activeFile }
-            : starterSeed
-        }
-        createWorker={createCodeRunnerWorker}
-      >
-        <Show when={project()}>
-          {(row) => (
-            <ProjectPersist
-              starterId={starterId ?? "lesson"}
-              starterTitle={lesson.title}
-              projectId={row().id}
-              bindingKey={bindingKey}
-              onSaved={setSavedAt}
-              onDirty={setDirtyAt}
-            />
-          )}
-        </Show>
-        <CodeRunner
-          monacoTheme={monacoThemeName}
-          tabSize={tabSize}
-          registerThemes={registerThemes}
-          dispatcher={dispatcher}
-          recording={recordingPayload() ?? undefined}
-          articleSlot={articleSlot}
-          articleBare={snippets.length > 0}
-          toolbarLeft={toolbarLeft}
-          filesSlot={
-            showFileTree && fileTreeOpen()
-              ? () => <ProjectFilesPanel />
-              : undefined
+        <CodeRunnerProvider
+          starter={
+            project()
+              ? { files: project()!.files, activeFile: project()!.activeFile }
+              : starterSeed
           }
-          filesActions={
-            showFileTree && fileTreeOpen()
-              ? () => (
-                  <button
-                    type="button"
-                    aria-label="Hide file tree"
-                    title="Hide file tree"
-                    onClick={() => setFileTreeOpen(false)}
-                    class="text-foreground-muted hover:text-foreground"
-                  >
-                    <AiOutlineClose class="h-3.5 w-3.5" />
-                  </button>
-                )
-              : undefined
-          }
-          editorTitleLeading={
-            showFileTree && !fileTreeOpen()
-              ? () => (
-                  <button
-                    type="button"
-                    aria-label="Show file tree"
-                    title="Show file tree"
-                    onClick={() => setFileTreeOpen(true)}
-                    class="text-foreground-muted hover:text-foreground"
-                  >
-                    <AiOutlineMenuUnfold class="h-3.5 w-3.5" />
-                  </button>
-                )
-              : undefined
-          }
-          editorActions={() => (
-            <>
-              <Show when={project()}>
-                <AutosaveIndicator savedAt={savedAt()} dirtyAt={dirtyAt()} />
-              </Show>
-              <EditorActionsMenu
-                starter={{
-                  id: starterId ?? "lesson",
-                  title: lesson.title,
-                  files: starterSeed.files,
-                  activeFile: starterSeed.activeFile,
-                }}
+          createWorker={createCodeRunnerWorker}
+        >
+          <Show when={project()}>
+            {(row) => (
+              <ProjectPersist
+                starterId={starterId ?? "lesson"}
+                starterTitle={lesson.title}
+                projectId={row().id}
+                bindingKey={bindingKey}
+                onSaved={setSavedAt}
+                onDirty={setDirtyAt}
               />
-            </>
-          )}
-          labels={{
-            article: "Lesson",
-            run: m.playground_run(),
-            compiling: m.playground_compiling(),
-            running: m.playground_running(),
-            loadingEditor: m.playground_loading_editor(),
-          }}
-        />
-      </CodeRunnerProvider>
+            )}
+          </Show>
+          <CodeRunner
+            monacoTheme={monacoThemeName}
+            tabSize={tabSize}
+            registerThemes={registerThemes}
+            dispatcher={dispatcher}
+            recording={recordingPayload() ?? undefined}
+            articleSlot={articleSlot}
+            articleBare={snippets.length > 0}
+            toolbarLeft={toolbarLeft}
+            filesSlot={
+              showFileTree && fileTreeOpen()
+                ? () => <ProjectFilesPanel />
+                : undefined
+            }
+            filesActions={
+              showFileTree && fileTreeOpen()
+                ? () => (
+                    <button
+                      type="button"
+                      aria-label="Hide file tree"
+                      title="Hide file tree"
+                      onClick={() => setFileTreeOpen(false)}
+                      class="text-foreground-muted hover:text-foreground"
+                    >
+                      <AiOutlineClose class="h-3.5 w-3.5" />
+                    </button>
+                  )
+                : undefined
+            }
+            editorTitleLeading={
+              showFileTree && !fileTreeOpen()
+                ? () => (
+                    <button
+                      type="button"
+                      aria-label="Show file tree"
+                      title="Show file tree"
+                      onClick={() => setFileTreeOpen(true)}
+                      class="text-foreground-muted hover:text-foreground"
+                    >
+                      <AiOutlineMenuUnfold class="h-3.5 w-3.5" />
+                    </button>
+                  )
+                : undefined
+            }
+            editorActions={() => (
+              <>
+                <Show when={project()}>
+                  <AutosaveIndicator savedAt={savedAt()} dirtyAt={dirtyAt()} />
+                </Show>
+                <EditorActionsMenu
+                  starter={{
+                    id: starterId ?? "lesson",
+                    title: lesson.title,
+                    files: starterSeed.files,
+                    activeFile: starterSeed.activeFile,
+                  }}
+                />
+              </>
+            )}
+            labels={{
+              article: "Lesson",
+              run: m.playground_run(),
+              compiling: m.playground_compiling(),
+              running: m.playground_running(),
+              loadingEditor: m.playground_loading_editor(),
+            }}
+          />
+        </CodeRunnerProvider>
       </CompletionContext.Provider>
     </Show>
   );
@@ -546,8 +570,13 @@ function QuizLessonView(props: {
   next: NeighborLink;
   onMaybeFinished: () => void;
 }) {
-  const { effectiveTheme, monacoTheme } = useTheme();
-  const monacoThemeName = () => monacoTheme() ?? autoThemeFor(effectiveTheme());
+  const { effectiveTheme, favoriteLight, favoriteDark } = useTheme();
+  const monacoThemeName = () =>
+    resolvePaletteId({
+      favoriteLight: favoriteLight(),
+      favoriteDark: favoriteDark(),
+      effectiveKind: effectiveTheme(),
+    });
   const [state, { refetch }] = createResource(
     () => props.lesson.id,
     (quizId) => loadQuizState({ data: { quizId } }),
@@ -555,8 +584,9 @@ function QuizLessonView(props: {
   const mastered = () => new Set(state()?.mastered ?? []);
   createEffect(() => {
     const m = mastered();
-    if (props.lesson.questions.length === 0) return;
-    if (props.lesson.questions.every((q) => m.has(q.id))) {
+    const qs = props.lesson.questions;
+    if (qs.length === 0) return;
+    if (qs.every((q) => m.has(q.id))) {
       props.onMaybeFinished();
     }
   });
@@ -630,14 +660,18 @@ function ReadingLessonView(props: {
   next?: ReturnType<typeof neighborLinkHelper>;
   recordingId?: string;
 }) {
-  const [recording, setRecording] = createSignal<
-    { events: readonly ReplayEvent[]; audioUrl: string } | null
-  >(null);
+  const [recording, setRecording] = createSignal<{
+    events: readonly ReplayEvent[];
+    audioUrl: string;
+  } | null>(null);
   onMount(async () => {
     if (!props.recordingId) return;
     try {
       const rec = await getRecording({ data: { id: props.recordingId } });
-      setRecording({ events: decodeEvents(rec.eventsText), audioUrl: rec.audioUrl });
+      setRecording({
+        events: decodeEvents(rec.eventsText),
+        audioUrl: rec.audioUrl,
+      });
     } catch (err) {
       console.error("[lesson] failed to load reading recording", err);
     }
@@ -657,11 +691,17 @@ function ReadingLessonView(props: {
 // Helper type used by ReadingLessonView; `neighborLink` is declared inside
 // LessonPage above and its return type isn't exported, so this inline
 // function lets TypeScript infer it for the ReadingLessonView props.
-function neighborLinkHelper(
-  n?: { unitSlug: string; chapterSlug: string; lessonSlug: string; title: string },
-) {
+function neighborLinkHelper(n?: {
+  unitSlug: string;
+  chapterSlug: string;
+  lessonSlug: string;
+  title: string;
+}) {
   return n
-    ? { href: `/units/${n.unitSlug}/${n.chapterSlug}/${n.lessonSlug}`, title: n.title }
+    ? {
+        href: `/units/${n.unitSlug}/${n.chapterSlug}/${n.lessonSlug}`,
+        title: n.title,
+      }
     : undefined;
 }
 
