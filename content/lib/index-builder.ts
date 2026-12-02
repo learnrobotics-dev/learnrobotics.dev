@@ -3,6 +3,7 @@ import type {
   ChapterDef,
   LessonDef,
   QuizLessonDef,
+  QuizQuestion,
   StarterDef,
   UnitDef,
 } from "./types";
@@ -14,9 +15,19 @@ export type IndexedLessonBase = {
   slug: string;
 };
 
-export type IndexedQuizLesson = QuizLessonDef & IndexedLessonBase;
+// Everything is eagerly loaded. We tried per-lesson code splitting for
+// bodies via dynamic imports, but a dynamic-imported Component (or JSX
+// question array) is not serializable through Solid's hydration script,
+// so SSR would render the real body while the client first paint fell
+// back to a loading state → hydration mismatch. All lesson bodies
+// across both current units weigh ~12 KB combined, so eager shipping
+// is cheap; the real code-split-worth deps (Monaco, compiler wasm,
+// R2 bundles) already split on their own.
 export type IndexedNonQuizLesson = NonQuizLessonDef &
   IndexedLessonBase & { Body: Component };
+
+export type IndexedQuizLesson = QuizLessonDef &
+  IndexedLessonBase & { questions: readonly QuizQuestion[] };
 
 export type IndexedLesson = IndexedNonQuizLesson | IndexedQuizLesson;
 export type IndexedChapter = ChapterDef & {
@@ -40,7 +51,8 @@ export type ContentIndex = {
   starters: Record<string, IndexedStarter>;
 };
 
-// Glob results are resolved by the importing bundler (Vite). Paths are
+// All globs below are symmetric: sidecar `.<locale>.ts` files for metadata
+// (eager, tiny), body files (lazy) for per-lesson code splits. Paths are
 // relative to this file inside the content package.
 const unitModules = import.meta.glob<UnitDef>("../units/*/unit.*.ts", {
   eager: true,
@@ -50,22 +62,27 @@ const chapterModules = import.meta.glob<ChapterDef>(
   "../units/*/*/chapter.*.ts",
   { eager: true, import: "default" },
 );
-// Non-quiz lessons: .mdx with `meta` (lesson def) + `default` (Solid body).
-const lessonModules = import.meta.glob<NonQuizLessonDef>(
-  "../units/*/*/*.*.mdx",
-  { eager: true, import: "meta" },
-);
-const lessonBodies = import.meta.glob<Component>("../units/*/*/*.*.mdx", {
+
+// Lesson meta lives one directory deeper (per-lesson folder).
+// Discriminator: the parent is `NN-lessonslug/`, so the glob matches
+// `*/*/NN-slug/meta.<locale>.ts`.
+const lessonMetas = import.meta.glob<LessonDef>("../units/*/*/*/meta.*.ts", {
+  eager: true,
+  import: "meta",
+});
+
+// Reading / code / sim body (eager — renders inline in SSR HTML).
+const lessonBodies = import.meta.glob<Component>("../units/*/*/*/body.*.mdx", {
   eager: true,
   import: "default",
 });
-// Quiz lessons: .tsx whose default export is the full LessonDef
-// (with inline `questions`). No separate body — the renderer reads
-// `questions` directly.
-const quizLessonModules = import.meta.glob<QuizLessonDef>(
-  "../units/*/*/*.*.tsx",
+
+// Quiz questions (eager). Default export is readonly QuizQuestion[].
+const quizQuestions = import.meta.glob<readonly QuizQuestion[]>(
+  "../units/*/*/*/body.*.tsx",
   { eager: true, import: "default" },
 );
+
 const starterModules = import.meta.glob<StarterDef>(
   "../starters/*/starter.ts",
   { eager: true, import: "default" },
@@ -81,33 +98,16 @@ function parsePrefixed(seg: string): { order: number; slug: string } {
   return { order: Number(m[1]!), slug: m[2]! };
 }
 
-function parseLessonFile(name: string): {
-  order: number;
-  slug: string;
-  locale: string;
-  ext: "mdx" | "tsx";
-} {
-  const m = name.match(/^(\d+)-(.+)\.([a-z-]+)\.(mdx|tsx)$/);
+function parseLocaleFile(
+  name: string,
+  prefix: "unit" | "chapter" | "meta" | "body",
+): { locale: string; ext: "ts" | "mdx" | "tsx" } {
+  const m = name.match(new RegExp(`^${prefix}\\.([a-z-]+)\\.(ts|mdx|tsx)$`));
   if (!m)
     throw new Error(
-      `content: expected NN-slug.<locale>.{mdx,tsx}, got "${name}"`,
+      `content: expected ${prefix}.<locale>.<ext>, got "${name}"`,
     );
-  return {
-    order: Number(m[1]!),
-    slug: m[2]!,
-    locale: m[3]!,
-    ext: m[4]! as "mdx" | "tsx",
-  };
-}
-
-function parseMetaFile(
-  name: string,
-  prefix: "unit" | "chapter",
-): { locale: string } {
-  const m = name.match(new RegExp(`^${prefix}\\.([a-z-]+)\\.ts$`));
-  if (!m)
-    throw new Error(`content: expected ${prefix}.<locale>.ts, got "${name}"`);
-  return { locale: m[1]! };
+  return { locale: m[1]!, ext: m[2]! as "ts" | "mdx" | "tsx" };
 }
 
 function segments(path: string): string[] {
@@ -127,11 +127,12 @@ type ChapterBucket = {
   byLocale: Map<string, ChapterDef>;
 };
 type LessonLocaleEntry =
-  { meta: NonQuizLessonDef; Body: Component } | { meta: QuizLessonDef };
+  | { meta: NonQuizLessonDef; Body: Component }
+  | { meta: QuizLessonDef; questions: readonly QuizQuestion[] };
 type LessonBucket = {
-  file: string;
   unitDir: string;
   chapterDir: string;
+  lessonDir: string;
   order: number;
   slug: string;
   byLocale: Map<string, LessonLocaleEntry>;
@@ -148,7 +149,7 @@ function collectBuckets(): {
 
   for (const [path, def] of Object.entries(unitModules)) {
     const parts = segments(path);
-    const { locale } = parseMetaFile(parts[1]!, "unit");
+    const { locale } = parseLocaleFile(parts[1]!, "unit");
     const b = units.get(parts[0]!) ?? { dir: parts[0]!, byLocale: new Map() };
     b.byLocale.set(locale, def);
     units.set(parts[0]!, b);
@@ -156,7 +157,7 @@ function collectBuckets(): {
 
   for (const [path, def] of Object.entries(chapterModules)) {
     const parts = segments(path);
-    const { locale } = parseMetaFile(parts[2]!, "chapter");
+    const { locale } = parseLocaleFile(parts[2]!, "chapter");
     const key = `${parts[0]}/${parts[1]}`;
     const b = chapters.get(key) ?? {
       dir: parts[1]!,
@@ -167,42 +168,53 @@ function collectBuckets(): {
     chapters.set(key, b);
   }
 
-  for (const [path, def] of Object.entries(lessonModules)) {
+  // Index the eagerly-loaded body/questions modules by
+  // "unitDir/chapterDir/lessonDir/locale" so meta entries can grab the
+  // right sibling.
+  const bodyLookup = new Map<string, Component>();
+  for (const [path, Body] of Object.entries(lessonBodies)) {
     const parts = segments(path);
-    const { locale, order, slug } = parseLessonFile(parts[2]!);
-    const key = `${parts[0]}/${parts[1]}/${slug}`;
-    const Body = lessonBodies[path];
-    if (!Body) throw new Error(`content: missing default export for ${path}`);
-    const b = lessons.get(key) ?? {
-      file: parts[2]!,
-      unitDir: parts[0]!,
-      chapterDir: parts[1]!,
-      order,
-      slug,
-      byLocale: new Map<string, LessonLocaleEntry>(),
-    };
-    b.byLocale.set(locale, { meta: def, Body });
-    lessons.set(key, b);
+    const { locale } = parseLocaleFile(parts[3]!, "body");
+    bodyLookup.set(`${parts[0]}/${parts[1]}/${parts[2]}/${locale}`, Body);
+  }
+  const questionsLookup = new Map<string, readonly QuizQuestion[]>();
+  for (const [path, qs] of Object.entries(quizQuestions)) {
+    const parts = segments(path);
+    const { locale } = parseLocaleFile(parts[3]!, "body");
+    questionsLookup.set(`${parts[0]}/${parts[1]}/${parts[2]}/${locale}`, qs);
   }
 
-  for (const [path, def] of Object.entries(quizLessonModules)) {
-    if (def.kind !== "quiz") {
-      throw new Error(
-        `content: .tsx lesson at ${path} must have kind: "quiz" (got "${def.kind}")`,
-      );
-    }
+  for (const [path, def] of Object.entries(lessonMetas)) {
     const parts = segments(path);
-    const { locale, order, slug } = parseLessonFile(parts[2]!);
+    const { locale } = parseLocaleFile(parts[3]!, "meta");
+    const { order, slug } = parsePrefixed(parts[2]!);
     const key = `${parts[0]}/${parts[1]}/${slug}`;
     const b = lessons.get(key) ?? {
-      file: parts[2]!,
       unitDir: parts[0]!,
       chapterDir: parts[1]!,
+      lessonDir: parts[2]!,
       order,
       slug,
       byLocale: new Map<string, LessonLocaleEntry>(),
     };
-    b.byLocale.set(locale, { meta: def });
+    const lookupKey = `${parts[0]}/${parts[1]}/${parts[2]}/${locale}`;
+    if (def.kind === "quiz") {
+      const questions = questionsLookup.get(lookupKey);
+      if (!questions) {
+        throw new Error(
+          `content: quiz meta at ${path} has no sibling body.${locale}.tsx`,
+        );
+      }
+      b.byLocale.set(locale, { meta: def, questions });
+    } else {
+      const Body = bodyLookup.get(lookupKey);
+      if (!Body) {
+        throw new Error(
+          `content: lesson meta at ${path} has no sibling body.${locale}.mdx`,
+        );
+      }
+      b.byLocale.set(locale, { meta: def as NonQuizLessonDef, Body });
+    }
     lessons.set(key, b);
   }
 
@@ -245,7 +257,11 @@ function buildIndex(
     const chapter = chaptersByKey.get(`${b.unitDir}/${b.chapterDir}`)!;
     const base = { order: b.order, slug: b.slug };
     if (entry.meta.kind === "quiz") {
-      chapter.lessons.push({ ...entry.meta, ...base });
+      chapter.lessons.push({
+        ...entry.meta,
+        ...base,
+        questions: (entry as { questions: readonly QuizQuestion[] }).questions,
+      });
     } else {
       chapter.lessons.push({
         ...entry.meta,
@@ -256,7 +272,6 @@ function buildIndex(
   }
 
   const starters: Record<string, IndexedStarter> = {};
-  // Group starter file contents by starter dir name.
   const contentsByDir = new Map<string, Record<string, string>>();
   for (const [path, content] of Object.entries(starterFiles)) {
     const m = path.match(/\/starters\/([^/]+)\/([^/]+)$/);
