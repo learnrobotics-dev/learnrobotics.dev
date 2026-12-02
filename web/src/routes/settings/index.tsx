@@ -22,21 +22,29 @@ import {
 import { useSession } from "@learnrobotics/db";
 import {
   setCodeSystemPrompt,
-  setMonacoTheme,
+  setFavoriteTheme,
   setShowMarkdownCopy,
   setSystemPrompt,
   setTabSize,
+  setThemeKind,
 } from "~/server/session";
 import { clearAllLessonProgress } from "~/server/lesson-started";
-import { DEFAULT_TAB_SIZE } from "@learnrobotics/db";
-import { THEMES, type ThemeId } from "~/lib/monaco-themes";
+import { DEFAULT_TAB_SIZE, useTheme } from "@learnrobotics/db";
+import {
+  applyPalette,
+  builtinThemes,
+  FavoriteSlot,
+  resolvePaletteId,
+  ThemePickerModal,
+} from "@learnrobotics/themes";
+import { localizeHref } from "~/paraglide/runtime";
 import { logger } from "~/lib/logger";
 import { m } from "~/paraglide/messages";
 import { getLocale, setLocale } from "~/paraglide/runtime";
 
 const log = logger.child({ scope: "settings" });
 
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/settings/")({
   component: Settings,
 });
 
@@ -63,24 +71,107 @@ function Settings() {
     }
   }
 
-  const monacoSelection = (): ThemeId | null =>
-    (session()?.monacoTheme as ThemeId | undefined) ?? null;
-  const [monacoPending, setMonacoPending] = createSignal(false);
+  const { effectiveTheme, themeKind, favoriteLight, favoriteDark } = useTheme();
+  const CATALOG = builtinThemes();
 
-  async function pickMonacoTheme(id: ThemeId | null) {
-    log.info({ from: monacoSelection(), to: id }, "monaco theme pick");
-    setMonacoPending(true);
+  type Mode = "system" | "light" | "dark";
+  const modeValue = (): Mode => {
+    const k = themeKind();
+    return k === "light" || k === "dark" ? k : "system";
+  };
+  const [modePending, setModePending] = createSignal(false);
+
+  async function pickMode(next: Mode) {
+    const prev = modeValue();
+    if (next === prev) return;
+    log.info({ from: prev, to: next }, "theme mode pick");
+    setModePending(true);
+    const payload: "light" | "dark" | null = next === "system" ? null : next;
+    // Optimistic palette flip when the new mode's effective kind differs.
+    const effectiveNextKind: "light" | "dark" =
+      next === "system"
+        ? // Server-rendered base layer handles system; client reads matchMedia.
+          typeof window !== "undefined" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : next;
+    applyPalette(
+      resolvePaletteId({
+        favoriteLight: favoriteLight(),
+        favoriteDark: favoriteDark(),
+        effectiveKind: effectiveNextKind,
+      }),
+    );
     try {
-      const res = await setMonacoTheme({ data: { monacoTheme: id } });
-      log.debug({ res }, "setMonacoTheme responded");
+      await setThemeKind({ data: { themeKind: payload } });
       await router.invalidate();
     } catch (err) {
-      log.error({ err }, "setMonacoTheme failed");
-      throw err;
+      log.error({ err, next }, "setThemeKind failed");
     } finally {
-      setMonacoPending(false);
+      setModePending(false);
     }
   }
+
+  const activePaletteId = createMemo(() => {
+    if (effectiveTheme() === "light") {
+      return (
+        favoriteLight() ?? CATALOG.find((t) => t.meta.kind === "light")!.meta.id
+      );
+    }
+    return (
+      favoriteDark() ?? CATALOG.find((t) => t.meta.kind === "dark")!.meta.id
+    );
+  });
+
+  const [pickerOpen, setPickerOpen] = createSignal(false);
+  const [pickerKindFilter, setPickerKindFilter] = createSignal<
+    "light" | "dark" | null
+  >(null);
+
+  const filteredCatalog = createMemo(() => {
+    const k = pickerKindFilter();
+    if (!k) return CATALOG;
+    return CATALOG.filter((t) => t.meta.kind === k);
+  });
+
+  // Picking a theme always sets the favorite for its kind AND flips
+  // themeKind to match, so an optimistic client-side applyPalette lands
+  // the right colors instantly.
+  async function pickTheme(id: string, kind: "light" | "dark") {
+    const rollback = activePaletteId();
+    applyPalette(id);
+    try {
+      await setFavoriteTheme({ data: { kind, themeId: id } });
+      await setThemeKind({ data: { themeKind: kind } });
+      await router.invalidate();
+    } catch (err) {
+      log.error({ err, id, kind }, "pickTheme failed; reverting");
+      applyPalette(rollback);
+    }
+  }
+
+  function openPickerForKind(kind: "light" | "dark" | null) {
+    setPickerKindFilter(kind);
+    setPickerOpen(true);
+  }
+
+  const favoriteLightTheme = createMemo(() =>
+    CATALOG.find(
+      (t) =>
+        t.meta.id ===
+        (favoriteLight() ??
+          CATALOG.find((x) => x.meta.kind === "light")!.meta.id),
+    ),
+  );
+  const favoriteDarkTheme = createMemo(() =>
+    CATALOG.find(
+      (t) =>
+        t.meta.id ===
+        (favoriteDark() ??
+          CATALOG.find((x) => x.meta.kind === "dark")!.meta.id),
+    ),
+  );
 
   return (
     <>
@@ -127,57 +218,92 @@ function Settings() {
           </div>
         </section>
 
-        <section id="editor-theme" class="scroll-mt-20">
-          <h2 class="text-xl font-medium mb-3">
-            {m.settings_editor_theme_heading()}
-          </h2>
-          <p class="mb-3 text-sm text-foreground-muted">
-            {m.settings_editor_theme_auto_hint()}
+        <section id="appearance" class="scroll-mt-20 space-y-4">
+          <h2 class="text-xl font-medium">Appearance</h2>
+          <div class="space-y-2">
+            <h3 class="text-base font-medium">Mode</h3>
+            <div
+              role="radiogroup"
+              aria-label="Theme mode"
+              class="inline-flex overflow-hidden rounded border border-background-offset"
+            >
+              <For each={["system", "light", "dark"] as const}>
+                {(m) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={modeValue() === m}
+                    disabled={modePending()}
+                    class="px-3 py-1.5 text-sm border-r border-background-offset last:border-r-0 hover:bg-background-offset disabled:opacity-60"
+                    classList={{
+                      "bg-background-offset font-medium": modeValue() === m,
+                    }}
+                    onClick={() => pickMode(m)}
+                  >
+                    {m === "system"
+                      ? "Follow system"
+                      : m === "light"
+                        ? "Light"
+                        : "Dark"}
+                  </button>
+                )}
+              </For>
+            </div>
+            <p class="text-xs text-foreground-subtle">
+              Follow system switches with your operating system's light/dark
+              preference. Light or Dark pins the editor to that mode.
+            </p>
+          </div>
+          <p class="text-sm text-foreground-muted">
+            The light/dark toggle in the top bar flips between these two
+            favorites. Browse all themes or create your own below.
           </p>
-          <ul class="divide-y divide-background-offset rounded border border-background-offset">
-            <li>
-              <button
-                type="button"
-                disabled={monacoPending()}
-                class="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-background-offset disabled:opacity-60"
-                classList={{
-                  "bg-background-offset font-medium":
-                    monacoSelection() === null,
-                }}
-                onClick={() => pickMonacoTheme(null)}
-              >
-                <span>{m.settings_editor_theme_follow_app()}</span>
-              </button>
-            </li>
-            <For each={Object.values(THEMES)}>
-              {(entry) => {
-                const isActive = () => monacoSelection() === entry.id;
-                return (
-                  <li>
-                    <button
-                      type="button"
-                      disabled={monacoPending()}
-                      class="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-background-offset disabled:opacity-60"
-                      classList={{
-                        "bg-background-offset font-medium": isActive(),
-                      }}
-                      onClick={() => pickMonacoTheme(entry.id as ThemeId)}
-                    >
-                      <span>{entry.label}</span>
-                      {entry.autoFor ? (
-                        <span
-                          aria-label={`auto-applied for ${entry.autoFor} app theme`}
-                          class="text-xs text-foreground-muted"
-                        >
-                          ★ {entry.autoFor}
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              }}
-            </For>
-          </ul>
+          <FavoriteSlot
+            kind="light"
+            theme={favoriteLightTheme()}
+            onEdit={() => openPickerForKind("light")}
+          />
+          <FavoriteSlot
+            kind="dark"
+            theme={favoriteDarkTheme()}
+            onEdit={() => openPickerForKind("dark")}
+          />
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openPickerForKind(null)}
+              class="rounded border border-background-offset px-3 py-1 text-sm text-foreground-muted hover:bg-background-offset hover:text-foreground"
+            >
+              Browse all themes
+            </button>
+            <a
+              href={localizeHref("/settings/themes/new")}
+              class="rounded border border-background-offset px-3 py-1 text-sm text-foreground-muted hover:bg-background-offset hover:text-foreground"
+            >
+              + Create new theme
+            </a>
+          </div>
+          <ThemePickerModal
+            open={pickerOpen()}
+            onClose={() => setPickerOpen(false)}
+            themes={filteredCatalog()}
+            activeId={activePaletteId()}
+            favoriteLight={favoriteLight() ?? undefined}
+            favoriteDark={favoriteDark() ?? undefined}
+            onSelect={(id) => {
+              // If the picker is filtered to one kind, honor that; else
+              // derive the kind from the picked theme.
+              const pickedKind =
+                pickerKindFilter() ??
+                CATALOG.find((t) => t.meta.id === id)?.meta.kind;
+              const resolved =
+                pickedKind === "light" || pickedKind === "dark"
+                  ? pickedKind
+                  : "dark";
+              void pickTheme(id, resolved);
+            }}
+            onSetFavorite={(id, kind) => void pickTheme(id, kind)}
+          />
         </section>
 
         <TabSizeSection session={session} />
@@ -289,7 +415,7 @@ function SystemPromptSection(props: SystemPromptSectionProps) {
         <span
           class="rounded-full border px-2 py-0.5 text-xs"
           classList={{
-            "border-green/40 text-green": isCustom(),
+            "border-diagnostic-success/40 text-diagnostic-success": isCustom(),
             "border-background-offset text-foreground-muted": !isCustom(),
           }}
         >
@@ -318,7 +444,7 @@ function SystemPromptSection(props: SystemPromptSectionProps) {
             ? m.settings_system_prompt_saving()
             : m.settings_system_prompt_save()}
           {!draftMatchesSaved() && !pending() ? (
-            <span aria-label="unsaved changes" class="ml-1 text-red">
+            <span aria-label="unsaved changes" class="ml-1 text-diagnostic-error">
               *
             </span>
           ) : null}
@@ -558,7 +684,9 @@ function LessonProgressSection() {
           `${res.deletedQuizResults} quiz result${res.deletedQuizResults === 1 ? "" : "s"} deleted`,
         );
       }
-      setResult(parts.length > 0 ? `Cleared. ${parts.join("; ")}.` : "Cleared.");
+      setResult(
+        parts.length > 0 ? `Cleared. ${parts.join("; ")}.` : "Cleared.",
+      );
       setConfirming(false);
     } catch (err) {
       log.error({ err }, "clearAllLessonProgress failed");
@@ -572,11 +700,11 @@ function LessonProgressSection() {
     <section id="lesson-progress" class="scroll-mt-20">
       <h2 class="text-xl font-medium mb-3">Lesson progress</h2>
       <p class="mb-3 text-sm text-foreground-muted">
-        Clears every lesson's "in progress" marker on the home page and
-        deletes every quiz result on your account (so questions you'd
-        already answered correctly show up again on the next retake).
-        Projects you created from a lesson stay available from the
-        playground; revisiting the lesson starts from the starter again.
+        Clears every lesson's "in progress" marker on the home page and deletes
+        every quiz result on your account (so questions you'd already answered
+        correctly show up again on the next retake). Projects you created from a
+        lesson stay available from the playground; revisiting the lesson starts
+        from the starter again.
       </p>
       <div class="flex items-center gap-3">
         <Show
@@ -599,7 +727,7 @@ function LessonProgressSection() {
             type="button"
             disabled={pending()}
             onClick={doClear}
-            class="rounded border border-red/50 bg-red/10 px-3 py-2 text-sm text-red hover:bg-red/20 disabled:opacity-60"
+            class="rounded border border-accent-danger/50 bg-accent-danger/10 px-3 py-2 text-sm text-accent-danger hover:bg-accent-danger/20 disabled:opacity-60"
           >
             {pending() ? "Clearing…" : "Really clear"}
           </button>
