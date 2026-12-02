@@ -84,8 +84,9 @@ function activeFileMode(path: string): "java" | "markdown" {
 export function CodeRunner(props: CodeRunnerProps) {
   const store = useCodeRunner();
   const L = () => props.labels ?? {};
-  const [replayController, setReplayController] =
-    createSignal<ReplayController | undefined>(undefined);
+  const [replayController, setReplayController] = createSignal<
+    ReplayController | undefined
+  >(undefined);
 
   const tabs = (): TabDef[] => [
     {
@@ -156,8 +157,7 @@ export function CodeRunner(props: CodeRunnerProps) {
               disabled={!isRunning() && store.isBusy()}
               onClick={() => (isRunning() ? store.onStop() : store.onRun())}
               classList={{
-                "inline-flex items-center gap-1.5 rounded border border-background-offset px-3 py-1 text-xs font-medium text-background shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60":
-                  true,
+                "inline-flex items-center gap-1.5 rounded border border-background-offset px-3 py-1 text-xs font-medium text-background shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60": true,
                 "bg-primary hover:bg-primary/90": !isRunning(),
                 "bg-red-500 hover:bg-red-500/90": isRunning(),
               }}

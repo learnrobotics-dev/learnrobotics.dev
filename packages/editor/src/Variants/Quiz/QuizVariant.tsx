@@ -159,19 +159,19 @@ function QuizInner(props: {
             type="button"
             disabled={!quiz.canSubmit()}
             onClick={() => void handleSubmit()}
-            class="self-end rounded border border-blue bg-blue px-4 py-2 text-sm font-medium text-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-not-allowed disabled:opacity-50"
+            class="self-end rounded border border-accent-primary bg-accent-primary px-4 py-2 text-sm font-medium text-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {quiz.status() === "submitted" ? "Resubmit" : "Submit"}
           </button>
         </Show>
         <Show when={correctQuestions().length > 0}>
           <section class="flex flex-col gap-3 border-t border-background-offset pt-6">
-            <h2 class="font-mono text-[10px] uppercase tracking-widest text-green">
+            <h2 class="font-mono text-[10px] uppercase tracking-widest text-diagnostic-success">
               Answered correctly · {correctQuestions().length}
             </h2>
             <For each={correctQuestions()}>
               {(question) => (
-                <section class="flex flex-col gap-3 rounded border border-green/40 bg-green/5 p-4">
+                <section class="flex flex-col gap-3 rounded border border-diagnostic-success/40 bg-diagnostic-success/5 p-4">
                   {renderQuestionPane(question)}
                 </section>
               )}
@@ -215,14 +215,14 @@ function ProgressHeader(props: { onSubmit: () => Promise<void> | void }) {
           type="button"
           disabled={!quiz.canSubmit()}
           onClick={() => void props.onSubmit()}
-          class="rounded border border-blue bg-blue px-3 py-1 text-xs font-medium text-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded border border-accent-primary bg-accent-primary px-3 py-1 text-xs font-medium text-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           Submit
         </button>
       </div>
       <div class="h-1.5 w-full overflow-hidden rounded-full bg-background-offset">
         <div
-          class="h-full bg-blue transition-all"
+          class="h-full bg-accent-primary transition-all"
           style={{ width: `${pct()}%` }}
         />
       </div>
@@ -251,9 +251,9 @@ function SubmissionSummary() {
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      class={`flex flex-col gap-3 rounded border p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${
+      class={`flex flex-col gap-3 rounded border p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary ${
         perfect()
-          ? "border-green bg-green/10"
+          ? "border-diagnostic-success bg-diagnostic-success/10"
           : "border-background-offset bg-background-offset/30"
       }`}
     >
@@ -264,19 +264,19 @@ function SubmissionSummary() {
         <button
           type="button"
           onClick={() => quiz.reset()}
-          class="rounded border border-background-offset px-3 py-1 text-xs font-medium hover:bg-background-offset focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+          class="rounded border border-background-offset px-3 py-1 text-xs font-medium hover:bg-background-offset focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
         >
           Retake
         </button>
       </div>
       <p class="flex items-baseline gap-4 font-mono text-sm">
-        <span class="text-green">
+        <span class="text-diagnostic-success">
           <span class="text-lg font-semibold">{correct()}</span> correct
         </span>
         <span aria-hidden="true" class="text-foreground-subtle">
           ·
         </span>
-        <span class={incorrect() === 0 ? "text-foreground-subtle" : "text-red"}>
+        <span class={incorrect() === 0 ? "text-foreground-subtle" : "text-diagnostic-error"}>
           <span class="text-lg font-semibold">{incorrect()}</span> incorrect
         </span>
         <span class="text-foreground-subtle">of {total()}</span>

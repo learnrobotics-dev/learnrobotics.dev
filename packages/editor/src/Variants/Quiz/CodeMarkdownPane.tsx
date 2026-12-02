@@ -121,7 +121,7 @@ export function CodeMarkdownPane(props: CodeMarkdownPaneProps) {
       </Show>
       <Show when={result()}>
         {(r) => (
-          <p class={r().correct ? "text-xs text-green" : "text-xs text-red"}>
+          <p class={r().correct ? "text-xs text-diagnostic-success" : "text-xs text-diagnostic-error"}>
             {r().correct ? "Submitted." : "Nothing submitted."}
             <Show when={submittedFeedback()}>
               <span class="ml-2 text-foreground-muted">

@@ -49,7 +49,9 @@ export function validateSourceMap(files: unknown): SourceMap {
     throw new VFSValidationError("not-object", "files must be a plain object");
   }
   const out: SourceMap = {};
-  for (const [path, value] of Object.entries(files as Record<string, unknown>)) {
+  for (const [path, value] of Object.entries(
+    files as Record<string, unknown>,
+  )) {
     if (path.length === 0) {
       throw new VFSValidationError("path-empty", "file path must be non-empty");
     }

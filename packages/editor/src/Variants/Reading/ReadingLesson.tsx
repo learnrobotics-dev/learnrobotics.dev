@@ -7,16 +7,10 @@ import {
 } from "solid-js";
 import { Dynamic, isServer } from "solid-js/web";
 import type { EventDispatcher, ReplayEvent } from "@learnrobotics/events";
-import {
-  CitationsProvider,
-  CitationList,
-} from "@learnrobotics/ui";
+import { CitationsProvider, CitationList } from "@learnrobotics/ui";
 import { useCompletion } from "@learnrobotics/content/completion";
 import { HighlightOverlay, ReplayControls } from "../../Panels";
-import {
-  createReadingReplayHost,
-  type ReadingReplayHost,
-} from "../../replay";
+import { createReadingReplayHost, type ReadingReplayHost } from "../../replay";
 import { LessonNav, MarkdownCopy, type LessonNavLink } from "../../Shared";
 
 export type ReadingRecording = {
@@ -106,11 +100,15 @@ export function ReadingLesson(props: ReadingLessonProps) {
 
   onMount(() => {
     if (!props.recording || !audioEl) return;
-    setHost(createReadingReplayHost({ events: props.recording.events, audio: audioEl }));
+    setHost(
+      createReadingReplayHost({
+        events: props.recording.events,
+        audio: audioEl,
+      }),
+    );
   });
 
-  const overlayDispatcher = () =>
-    host()?.overlayDispatcher ?? props.dispatcher;
+  const overlayDispatcher = () => host()?.overlayDispatcher ?? props.dispatcher;
 
   return (
     <article class="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">

@@ -110,7 +110,11 @@ export function CodeRunnerShell(props: CodeRunnerShellProps) {
 
   const gridRows = () => (props.toolbarSlot ? "auto 1fr" : "1fr");
 
-  function onHandlePointerDown(e: PointerEvent, leftKey: PanelKey, rightKey: PanelKey) {
+  function onHandlePointerDown(
+    e: PointerEvent,
+    leftKey: PanelKey,
+    rightKey: PanelKey,
+  ) {
     if (propColumnsLocked()) return;
     if (e.button !== 0) return;
     const target = e.currentTarget as HTMLDivElement;
@@ -297,7 +301,10 @@ function resolveSizes(props: CodeRunnerShellProps): Sizes {
   };
 }
 
-function loadSizes(key: string, presentKeys: PanelKey[]): Partial<Sizes> | null {
+function loadSizes(
+  key: string,
+  presentKeys: PanelKey[],
+): Partial<Sizes> | null {
   if (typeof localStorage === "undefined") return null;
   try {
     const raw = localStorage.getItem(key);

@@ -3,11 +3,14 @@
 // signal-driven file access live here instead.
 
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { createInMemoryVFS, type SourceMap, type VFS } from "@learnrobotics/vfs";
+import {
+  createInMemoryVFS,
+  type SourceMap,
+  type VFS,
+} from "@learnrobotics/vfs";
 
 export type VFSStoreInit =
-  | { files: SourceMap; activeFile: string }
-  | { vfs: VFS; activeFile: string };
+  { files: SourceMap; activeFile: string } | { vfs: VFS; activeFile: string };
 
 export interface VFSStore {
   vfs: VFS;

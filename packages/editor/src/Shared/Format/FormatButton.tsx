@@ -42,7 +42,7 @@ export function FormatButton(props: FormatButtonProps) {
       </button>
       <Show when={error()}>
         <span
-          class="truncate text-xs text-red"
+          class="truncate text-xs text-diagnostic-error"
           title={error() ?? undefined}
           aria-live="polite"
         >

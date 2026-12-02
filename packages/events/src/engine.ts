@@ -45,7 +45,9 @@ export class ReplayEngine {
   private paused = false;
   private pauseReason: PauseReason | null = null;
   private clockUnsub: Disposer | null = null;
-  private pauseCbs = new Set<(paused: boolean, reason: PauseReason | null) => void>();
+  private pauseCbs = new Set<
+    (paused: boolean, reason: PauseReason | null) => void
+  >();
   private endCbs = new Set<() => void>();
   private endFired = false;
   private pendingAutoPauseResume: "edit" | "button" | null = null;
@@ -87,7 +89,9 @@ export class ReplayEngine {
     return this.pendingAutoPauseResume;
   }
 
-  onPauseChange(fn: (paused: boolean, reason: PauseReason | null) => void): Disposer {
+  onPauseChange(
+    fn: (paused: boolean, reason: PauseReason | null) => void,
+  ): Disposer {
     this.pauseCbs.add(fn);
     return () => {
       this.pauseCbs.delete(fn);
@@ -105,7 +109,12 @@ export class ReplayEngine {
    * backward as needed. Stops at any `auto-pause` event in the apply range. */
   seek(targetMs: number): void {
     if (this.events.length === 0) return;
-    const plan = resolveSeek(this.events, this.snapshots, this.currentIndex, targetMs);
+    const plan = resolveSeek(
+      this.events,
+      this.snapshots,
+      this.currentIndex,
+      targetMs,
+    );
     this.withRecordingPaused(() => {
       if (plan.restore) {
         if (plan.restore.kind === "init") {

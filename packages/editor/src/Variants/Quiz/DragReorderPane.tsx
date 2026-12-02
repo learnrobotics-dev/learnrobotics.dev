@@ -74,8 +74,8 @@ export function DragReorderPane(props: { question: DragReorderQuestion }) {
                 return `${base} cursor-grab border-background-offset bg-background hover:bg-background-offset active:cursor-grabbing`;
               }
               return isCorrectSlot()
-                ? `${base} border-green bg-green/10`
-                : `${base} border-red bg-red/10`;
+                ? `${base} border-diagnostic-success bg-diagnostic-success/10`
+                : `${base} border-diagnostic-error bg-diagnostic-error/10`;
             };
             return (
               <li
@@ -110,7 +110,7 @@ export function DragReorderPane(props: { question: DragReorderQuestion }) {
       </ol>
       <Show when={result()}>
         {(r) => (
-          <p class={r().correct ? "text-xs text-green" : "text-xs text-red"}>
+          <p class={r().correct ? "text-xs text-diagnostic-success" : "text-xs text-diagnostic-error"}>
             {r().correct ? "Correct." : "Incorrect."}
           </p>
         )}

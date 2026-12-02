@@ -58,7 +58,7 @@ export function DepsPane() {
 
       <Show when={store.bundleState() === "failed"}>
         <div class="flex flex-col gap-2">
-          <div class="text-red">Dependency download failed.</div>
+          <div class="text-diagnostic-error">Dependency download failed.</div>
           <button
             type="button"
             onClick={store.retryDeps}
