@@ -47,6 +47,17 @@ it. Heckle, don't hedge. They've asked for it; a polite nod is worse than a
 jab. Reserve this for obvious user error — not ambiguous bugs, not design
 calls, not anything where blame is unclear.
 
+## Web IDE direction
+
+The project is progressively becoming a web IDE whose graduation target is
+desktop VS Code. The commitment is **Solid-native implementations, VS Code's
+source as a reference document.** Not imports, not
+`@codingame/monaco-vscode-api`, not an extension host. Monaco (the editor
+widget) stays; everything around it we build ourselves in Solid, reading
+VS Code's source for UX details and vendoring small pure utilities
+(fuzzy match, keybinding parsing, URI, path) file-by-file when a phase needs
+them. Long-form roadmap in `docs/agent-output/plans/README.md`.
+
 ## Theming (colors)
 
 All UI color comes from palette roles defined in `web/src/styles.css`. The
@@ -94,6 +105,13 @@ behind absent aliases (`red`/`blue`/`green` were removed as ambiguous).
   specifically, and why the fix can't live in `crates/runtime/` or on the
   JS side). Prefer upstreaming or working around when possible; the
   submodule tracking a fork is a maintenance cost.
+- `vendor/vscode/` is a shallow reference-only git submodule of
+  `microsoft/vscode`. **Do not import from it at build/runtime.** Pure
+  utilities (fuzzy match, keybinding parsing, URI, path) may be vendored
+  file-by-file with an attribution header into the package that needs them;
+  nothing else. See `docs/agent-output/plans/README.md` for the roadmap this
+  reference supports. Removable with `git submodule deinit vendor/vscode`
+  once no phase still needs it.
 - `crates/compiler`: ristretto-backed Rust compiler + runtime
   (target `wasm32-wasip2`).
 - `just build-teavm` fetches prebuilt WASM-GC teavm-javac artifacts from
@@ -250,3 +268,8 @@ Playwright manually. Don't call a frontend change done because `tsc` and
 
 Long-form findings live in `docs/agent-output/`. Add new ones there
 rather than inflating this file. Keep this file to pointers.
+
+Multi-phase plans live under `docs/agent-output/plans/`. Start at
+`docs/agent-output/plans/README.md` — it's the index with phase order, status,
+dependency diagram. Each `0N-*.md` is one phase's long-form plan (scope,
+files, verification). Re-plan with the user before executing any phase.
