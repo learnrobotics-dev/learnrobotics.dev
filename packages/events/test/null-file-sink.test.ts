@@ -76,7 +76,8 @@ describe("NullFileSink + highlight catch-up semantics", () => {
       events,
       sink: new NullFileSink(),
       clock,
-      onHighlight: (e) => fires.push({ target: e.target, durationMs: e.durationMs }),
+      onHighlight: (e) =>
+        fires.push({ target: e.target, durationMs: e.durationMs }),
     });
     // rAF "catches up" to 8000 — the late highlight has 7000 ms left.
     clock.set(8000);

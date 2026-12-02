@@ -14,8 +14,8 @@ export type SnippetCardProps = {
 };
 
 const BADGE_CLASSES: Record<SnippetCardProps["language"], string> = {
-  java: "bg-red/15 text-red",
-  markdown: "bg-blue/15 text-blue",
+  java: "bg-accent-danger/15 text-accent-danger",
+  markdown: "bg-accent-primary/15 text-accent-primary",
 };
 
 export function SnippetCard(props: SnippetCardProps) {

@@ -47,7 +47,10 @@ export function cropEvents(
     // The first event is already consumed as `newInit`, so `e` here is
     // never an InitEvent. Rebase via a narrowed cast to satisfy the
     // discriminated union (InitEvent requires t: 0).
-    out.push({ ...e, t: e.t - tStart } as Exclude<ReplayEvent, { type: "init" }>);
+    out.push({ ...e, t: e.t - tStart } as Exclude<
+      ReplayEvent,
+      { type: "init" }
+    >);
   }
   return out;
 }

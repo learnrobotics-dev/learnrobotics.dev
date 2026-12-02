@@ -15,7 +15,7 @@ export function CompilePane() {
         }
       >
         <Show when={store.compileError()}>
-          <pre class="mb-2 whitespace-pre-wrap text-red">
+          <pre class="mb-2 whitespace-pre-wrap text-diagnostic-error">
             {store.compileError()}
           </pre>
         </Show>
@@ -25,7 +25,7 @@ export function CompilePane() {
               {(d) => (
                 <li
                   classList={{
-                    "text-red": d.severity === "error",
+                    "text-diagnostic-error": d.severity === "error",
                     "text-yellow-500": d.severity === "warning",
                     "text-foreground-muted": d.severity === "other",
                   }}

@@ -11,8 +11,7 @@ const DEFAULT_DURATION_MS = 2500;
 const HIGHLIGHT_CLASS = "event-highlight";
 
 type Resolved =
-  | { kind: "overlay"; el: Element }
-  | { kind: "class"; el: Element };
+  { kind: "overlay"; el: Element } | { kind: "class"; el: Element };
 
 function resolveTarget(target: string): Resolved | null {
   if (typeof document === "undefined") return null;

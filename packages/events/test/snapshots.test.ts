@@ -41,7 +41,10 @@ function makeStream(): ReplayEvent[] {
 }
 
 /** Naive replay: apply events[0..=i] from scratch. Reference for correctness. */
-function naiveReplay(events: ReplayEvent[], toIndex: number): Record<string, string> {
+function naiveReplay(
+  events: ReplayEvent[],
+  toIndex: number,
+): Record<string, string> {
   const sink = new PlainFileSink();
   for (let i = 0; i <= toIndex; i++) applyEventToSink(sink, events[i]);
   return sink.snapshotFiles();
@@ -72,7 +75,10 @@ describe("buildSnapshots + resolveSeek", () => {
       if (plan.restore?.kind === "init") {
         applyEventToSink(sink, plan.restore.init);
       } else if (plan.restore?.kind === "snapshot") {
-        sink.replaceAllFiles(plan.restore.snapshot.files, plan.restore.snapshot.activeFile);
+        sink.replaceAllFiles(
+          plan.restore.snapshot.files,
+          plan.restore.snapshot.activeFile,
+        );
       }
       if (plan.applyRange) {
         for (let i = plan.applyRange.from; i <= plan.applyRange.to; i++) {
@@ -120,7 +126,12 @@ describe("applyChangesToString", () => {
     const src = "abc\ndef\n";
     const out = applyChangesToString(src, [
       {
-        range: { startLineNumber: 2, startColumn: 2, endLineNumber: 2, endColumn: 2 },
+        range: {
+          startLineNumber: 2,
+          startColumn: 2,
+          endLineNumber: 2,
+          endColumn: 2,
+        },
         text: "X",
       },
     ]);
@@ -131,7 +142,12 @@ describe("applyChangesToString", () => {
     const src = "hello world";
     const out = applyChangesToString(src, [
       {
-        range: { startLineNumber: 1, startColumn: 7, endLineNumber: 1, endColumn: 12 },
+        range: {
+          startLineNumber: 1,
+          startColumn: 7,
+          endLineNumber: 1,
+          endColumn: 12,
+        },
         text: "there",
       },
     ]);
@@ -142,11 +158,21 @@ describe("applyChangesToString", () => {
     const src = "abc";
     const out = applyChangesToString(src, [
       {
-        range: { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 },
+        range: {
+          startLineNumber: 1,
+          startColumn: 1,
+          endLineNumber: 1,
+          endColumn: 1,
+        },
         text: "[",
       },
       {
-        range: { startLineNumber: 1, startColumn: 4, endLineNumber: 1, endColumn: 4 },
+        range: {
+          startLineNumber: 1,
+          startColumn: 4,
+          endLineNumber: 1,
+          endColumn: 4,
+        },
         text: "]",
       },
     ]);

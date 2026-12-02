@@ -1,6 +1,10 @@
 import type { Monaco } from "@monaco-editor/loader";
 import type * as monacoEditor from "monaco-editor";
-import type { FileSink, MonacoChange, MonacoRange } from "@learnrobotics/events";
+import type {
+  FileSink,
+  MonacoChange,
+  MonacoRange,
+} from "@learnrobotics/events";
 import { getOrCreateModel } from "../CodeEditor/utils";
 
 function languageOf(path: string): string {
@@ -129,6 +133,11 @@ export class MonacoFileSink implements FileSink {
   private getModel(file: string): monacoEditor.editor.ITextModel {
     // If the model hasn't been created yet (shouldn't happen post-init, but
     // defensive), make an empty one so applyEdit doesn't throw.
-    return getOrCreateModel(this.monaco, "", languageOf(file), this.uriFor(file));
+    return getOrCreateModel(
+      this.monaco,
+      "",
+      languageOf(file),
+      this.uriFor(file),
+    );
   }
 }

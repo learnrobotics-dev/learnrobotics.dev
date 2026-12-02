@@ -40,15 +40,15 @@ export function MultipleChoicePane(props: {
 
   const rowClassesFor = (index: number) => {
     const base =
-      "flex w-full items-center gap-3 rounded border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue";
+      "flex w-full items-center gap-3 rounded border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary";
     const state = stateFor(index);
     switch (state) {
       case "selected":
-        return `${base} border-blue bg-blue/10`;
+        return `${base} border-accent-primary bg-accent-primary/10`;
       case "correct":
-        return `${base} border-green bg-green/10`;
+        return `${base} border-diagnostic-success bg-diagnostic-success/10`;
       case "wrong":
-        return `${base} border-red bg-red/10`;
+        return `${base} border-diagnostic-error bg-diagnostic-error/10`;
       case "muted":
         return `${base} border-background-offset opacity-60`;
       case "default":
@@ -137,7 +137,7 @@ export function MultipleChoicePane(props: {
         {(r) => (
           <p
             id={feedbackId}
-            class={r().correct ? "text-xs text-green" : "text-xs text-red"}
+            class={r().correct ? "text-xs text-diagnostic-success" : "text-xs text-diagnostic-error"}
           >
             {r().correct ? "Correct." : "Incorrect."}
           </p>
@@ -162,11 +162,11 @@ function ChoiceMarker(props: { letter: string; state: MarkerState }) {
   const circleClasses = () => {
     switch (props.state) {
       case "selected":
-        return "fill-blue/10 stroke-blue";
+        return "fill-accent-primary/10 stroke-accent-primary";
       case "correct":
-        return "fill-green/10 stroke-green";
+        return "fill-diagnostic-success/10 stroke-diagnostic-success";
       case "wrong":
-        return "fill-red/10 stroke-red";
+        return "fill-diagnostic-error/10 stroke-diagnostic-error";
       case "muted":
         return "fill-transparent stroke-foreground-subtle";
       case "default":
@@ -177,11 +177,11 @@ function ChoiceMarker(props: { letter: string; state: MarkerState }) {
   const textClasses = () => {
     switch (props.state) {
       case "selected":
-        return "fill-blue";
+        return "fill-accent-primary";
       case "correct":
-        return "fill-green";
+        return "fill-diagnostic-success";
       case "wrong":
-        return "fill-red";
+        return "fill-diagnostic-error";
       case "muted":
         return "fill-foreground-subtle";
       case "default":

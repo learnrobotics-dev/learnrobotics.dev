@@ -52,7 +52,9 @@ describe("cropEvents", () => {
     // Pre-trim applied edits with t < 200 — only edit@100 ("a"). So
     // init.files["A.java"] === "a". Kept events: edit@200, edit@300,
     // edit@400 rebased to 0, 100, 200.
-    expect((cropped[0] as { files: Record<string, string> }).files["A.java"]).toEqual("a");
+    expect(
+      (cropped[0] as { files: Record<string, string> }).files["A.java"],
+    ).toEqual("a");
     const final = replayAll(cropped);
     // "a" + insert "b" at (1,1) → "ba" + "c" → "cba" + "d" → "dcba"
     expect(final["A.java"]).toEqual("dcba");
@@ -72,7 +74,14 @@ describe("insertHighlight / insertAutoPause", () => {
     const out = insertHighlight(events, 250, "editor:line:3", 3000);
     // Should slot between edit@200 and edit@300.
     const types = out.map((e) => e.type);
-    expect(types).toEqual(["init", "edit", "edit", "highlight", "edit", "edit"]);
+    expect(types).toEqual([
+      "init",
+      "edit",
+      "edit",
+      "highlight",
+      "edit",
+      "edit",
+    ]);
     expect(out[3]).toEqual({
       t: 250,
       type: "highlight",
