@@ -1,9 +1,11 @@
 crates/ristretto
+vendor
 .wrangler
 dist
 web/src/paraglide
 storybook-static
 test-results
+web/project.inlang/cache
 # Lesson bodies — MDX + inline JSX authored by hand. Prettier rewrites
 # `*foo*` to `_foo_` and splits multi-line JSX tags across blank lines,
 # which MDX3's parser treats as syntax errors inside blockquotes.
