@@ -1,0 +1,57 @@
+{
+  "name": "Learn Robotics Light",
+  "description": "The default light theme — tuned for Learn Robotics' chrome.",
+  "kind": "light",
+  "monacoBase": "vs",
+  "source": "owner",
+  "colors": {
+    "app.background": "#f6f3f4",
+    "app.backgroundOffset": "#e2dedf",
+    "app.foreground": "#121212",
+    "app.foregroundMuted": "#5a5859",
+    "app.foregroundSubtle": "#6b6869",
+    "app.border": "#d0ccce",
+    "accent.primary": "#0066b3",
+    "accent.danger": "#ed1c24",
+
+    "interactive.hoverBackground": "#e2dedf",
+    "interactive.activeBackground": "#c9d9eb",
+    "interactive.focusBorder": "#0066b3",
+    "interactive.disabledForeground": "#bab6b7",
+
+    "editor.background": "#fdfafb",
+    "editor.foreground": "#121212",
+    "editor.selectionBackground": "#c9d9eb",
+    "editor.lineHighlight": "#efebec",
+    "editor.cursorColor": "#121212",
+
+    "editor.lineNumberForeground": "#bab6b7",
+    "editor.lineNumberActiveForeground": "#5a5859",
+    "editor.indentGuideBackground": "#e2dedf",
+    "editor.indentGuideActiveBackground": "#bab6b7",
+    "editor.bracketMatchBackground": "#c9d9eb",
+    "editor.bracketMatchBorder": "#0066b3",
+    "editor.findMatchBackground": "#ffeb3b",
+    "editor.findMatchHighlightBackground": "#fff59d",
+    "editor.selectionHighlightBackground": "#dbe7f3",
+    "editor.scrollbarSliderBackground": "#c0bbbd",
+    "editor.scrollbarSliderHoverBackground": "#a8a4a5",
+    "editor.scrollbarSliderActiveBackground": "#5a5859",
+
+    "diagnostic.errorForeground": "#ed1c24",
+    "diagnostic.warningForeground": "#b58500",
+    "diagnostic.infoForeground": "#0066b3",
+    "diagnostic.hintForeground": "#0a8f3c",
+    "diagnostic.successForeground": "#0a8f3c"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#0000ff" } },
+    { "scope": "string", "settings": { "foreground": "#a31515" } },
+    { "scope": "number", "settings": { "foreground": "#098658" } },
+    { "scope": "comment", "settings": { "foreground": "#008000" } },
+    { "scope": "function", "settings": { "foreground": "#795e26" } },
+    { "scope": "type", "settings": { "foreground": "#267f99" } },
+    { "scope": "variable", "settings": { "foreground": "#001080" } },
+    { "scope": "operator", "settings": { "foreground": "#000000" } }
+  ]
+}

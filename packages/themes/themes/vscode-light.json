@@ -1,0 +1,39 @@
+{
+  "name": "VS Code Light",
+  "description": "The stock Visual Studio Code light theme.",
+  "kind": "light",
+  "monacoBase": "vs",
+  "source": "vscode",
+  "colors": {
+    "app.background": "#ffffff",
+    "app.backgroundOffset": "#f3f3f3",
+    "app.foreground": "#1e1e1e",
+    "app.foregroundMuted": "#616161",
+    "app.foregroundSubtle": "#8a8a8a",
+    "app.border": "#e5e5e5",
+    "accent.primary": "#007acc",
+    "accent.danger": "#d13438",
+
+    "editor.background": "#ffffff",
+    "editor.foreground": "#000000",
+    "editor.selectionBackground": "#add6ff",
+    "editor.lineHighlight": "#f3f3f3",
+    "editor.cursorColor": "#000000",
+
+    "diagnostic.errorForeground": "#e51400",
+    "diagnostic.warningForeground": "#bf8803",
+    "diagnostic.infoForeground": "#1a85ff",
+    "diagnostic.hintForeground": "#6c6c6c",
+    "diagnostic.successForeground": "#107c10"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#0000ff" } },
+    { "scope": "string", "settings": { "foreground": "#a31515" } },
+    { "scope": "number", "settings": { "foreground": "#098658" } },
+    { "scope": "comment", "settings": { "foreground": "#008000" } },
+    { "scope": "function", "settings": { "foreground": "#795e26" } },
+    { "scope": "type", "settings": { "foreground": "#267f99" } },
+    { "scope": "variable", "settings": { "foreground": "#001080" } },
+    { "scope": "operator", "settings": { "foreground": "#000000" } }
+  ]
+}

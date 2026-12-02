@@ -1,0 +1,39 @@
+{
+  "name": "GitHub Light",
+  "description": "GitHub's signature light theme.",
+  "kind": "light",
+  "monacoBase": "vs",
+  "source": "community",
+  "colors": {
+    "app.background": "#ffffff",
+    "app.backgroundOffset": "#f6f8fa",
+    "app.foreground": "#24292f",
+    "app.foregroundMuted": "#57606a",
+    "app.foregroundSubtle": "#8c959f",
+    "app.border": "#d0d7de",
+    "accent.primary": "#0969da",
+    "accent.danger": "#cf222e",
+
+    "editor.background": "#ffffff",
+    "editor.foreground": "#24292f",
+    "editor.selectionBackground": "#b6e3ff",
+    "editor.lineHighlight": "#f6f8fa",
+    "editor.cursorColor": "#24292f",
+
+    "diagnostic.errorForeground": "#cf222e",
+    "diagnostic.warningForeground": "#9a6700",
+    "diagnostic.infoForeground": "#0969da",
+    "diagnostic.hintForeground": "#1a7f37",
+    "diagnostic.successForeground": "#1a7f37"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#cf222e" } },
+    { "scope": "string", "settings": { "foreground": "#0a3069" } },
+    { "scope": "number", "settings": { "foreground": "#0550ae" } },
+    { "scope": "comment", "settings": { "foreground": "#6e7781" } },
+    { "scope": "function", "settings": { "foreground": "#8250df" } },
+    { "scope": "type", "settings": { "foreground": "#953800" } },
+    { "scope": "variable", "settings": { "foreground": "#24292f" } },
+    { "scope": "operator", "settings": { "foreground": "#cf222e" } }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Night Owl",
+  "description": "Sarah Drasner's palette, tuned for late-night coders.",
+  "kind": "dark",
+  "monacoBase": "vs-dark",
+  "source": "community",
+  "colors": {
+    "app.background": "#011627",
+    "app.backgroundOffset": "#01121f",
+    "app.foreground": "#d6deeb",
+    "app.foregroundMuted": "#a5b7cc",
+    "app.foregroundSubtle": "#637777",
+    "app.border": "#1d3b53",
+    "accent.primary": "#7fdbca",
+    "accent.danger": "#ef5350",
+
+    "editor.background": "#011627",
+    "editor.foreground": "#d6deeb",
+    "editor.selectionBackground": "#1d3b53",
+    "editor.lineHighlight": "#01121f",
+    "editor.cursorColor": "#80a4c2",
+
+    "diagnostic.errorForeground": "#ef5350",
+    "diagnostic.warningForeground": "#ffeb95",
+    "diagnostic.infoForeground": "#82aaff",
+    "diagnostic.hintForeground": "#addb67",
+    "diagnostic.successForeground": "#22da6e"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#c792ea" } },
+    { "scope": "string", "settings": { "foreground": "#ecc48d" } },
+    { "scope": "number", "settings": { "foreground": "#f78c6c" } },
+    { "scope": "comment", "settings": { "foreground": "#637777" } },
+    { "scope": "function", "settings": { "foreground": "#82aaff" } },
+    { "scope": "type", "settings": { "foreground": "#ffcb8b" } },
+    { "scope": "variable", "settings": { "foreground": "#addb67" } },
+    { "scope": "operator", "settings": { "foreground": "#c792ea" } }
+  ]
+}

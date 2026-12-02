@@ -1,0 +1,39 @@
+{
+  "name": "Monokai",
+  "description": "Wimer Hazenberg's enduring high-contrast scheme.",
+  "kind": "dark",
+  "monacoBase": "vs-dark",
+  "source": "community",
+  "colors": {
+    "app.background": "#1e1f1c",
+    "app.backgroundOffset": "#2b2c28",
+    "app.foreground": "#f8f8f2",
+    "app.foregroundMuted": "#c0c1b5",
+    "app.foregroundSubtle": "#75715e",
+    "app.border": "#3e3d32",
+    "accent.primary": "#f92672",
+    "accent.danger": "#f92672",
+
+    "editor.background": "#272822",
+    "editor.foreground": "#f8f8f2",
+    "editor.selectionBackground": "#49483e",
+    "editor.lineHighlight": "#3e3d32",
+    "editor.cursorColor": "#f8f8f0",
+
+    "diagnostic.errorForeground": "#f92672",
+    "diagnostic.warningForeground": "#e6db74",
+    "diagnostic.infoForeground": "#66d9ef",
+    "diagnostic.hintForeground": "#a6e22e",
+    "diagnostic.successForeground": "#a6e22e"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#f92672" } },
+    { "scope": "string", "settings": { "foreground": "#e6db74" } },
+    { "scope": "number", "settings": { "foreground": "#ae81ff" } },
+    { "scope": "comment", "settings": { "foreground": "#75715e" } },
+    { "scope": "function", "settings": { "foreground": "#a6e22e" } },
+    { "scope": "type", "settings": { "foreground": "#66d9ef" } },
+    { "scope": "variable", "settings": { "foreground": "#f8f8f2" } },
+    { "scope": "operator", "settings": { "foreground": "#f92672" } }
+  ]
+}

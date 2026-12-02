@@ -1,0 +1,39 @@
+{
+  "name": "Solarized Light",
+  "description": "Ethan Schoonover's precision-tuned low-contrast palette.",
+  "kind": "light",
+  "monacoBase": "vs",
+  "source": "community",
+  "colors": {
+    "app.background": "#fdf6e3",
+    "app.backgroundOffset": "#eee8d5",
+    "app.foreground": "#657b83",
+    "app.foregroundMuted": "#839496",
+    "app.foregroundSubtle": "#93a1a1",
+    "app.border": "#eee8d5",
+    "accent.primary": "#268bd2",
+    "accent.danger": "#dc322f",
+
+    "editor.background": "#fdf6e3",
+    "editor.foreground": "#657b83",
+    "editor.selectionBackground": "#eee8d5",
+    "editor.lineHighlight": "#eee8d5",
+    "editor.cursorColor": "#657b83",
+
+    "diagnostic.errorForeground": "#dc322f",
+    "diagnostic.warningForeground": "#b58900",
+    "diagnostic.infoForeground": "#268bd2",
+    "diagnostic.hintForeground": "#859900",
+    "diagnostic.successForeground": "#859900"
+  },
+  "tokenColors": [
+    { "scope": "keyword", "settings": { "foreground": "#859900" } },
+    { "scope": "string", "settings": { "foreground": "#2aa198" } },
+    { "scope": "number", "settings": { "foreground": "#d33682" } },
+    { "scope": "comment", "settings": { "foreground": "#93a1a1" } },
+    { "scope": "function", "settings": { "foreground": "#268bd2" } },
+    { "scope": "type", "settings": { "foreground": "#b58900" } },
+    { "scope": "variable", "settings": { "foreground": "#657b83" } },
+    { "scope": "operator", "settings": { "foreground": "#859900" } }
+  ]
+}

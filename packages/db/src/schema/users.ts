@@ -76,8 +76,14 @@ export const userConfig = sqliteTable("user_config", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  theme: text("theme"),
-  monacoTheme: text("monaco_theme"),
+  // Active mode. "light" | "dark" | NULL (= follow system). The actual
+  // palette comes from favoriteLightTheme / favoriteDarkTheme depending
+  // on this plus the system preference when NULL.
+  themeKind: text("theme_kind"),
+  // Preferred light-kind palette id. NULL = fall back to a built-in default.
+  favoriteLightTheme: text("favorite_light_theme"),
+  // Preferred dark-kind palette id. NULL = fall back to a built-in default.
+  favoriteDarkTheme: text("favorite_dark_theme"),
   // Overrides the default system prompt used by the reading-lesson
   // "copy as prompt" bundle. NULL = use DEFAULT_SYSTEM_PROMPT.
   systemPrompt: text("system_prompt"),

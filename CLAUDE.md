@@ -47,6 +47,37 @@ it. Heckle, don't hedge. They've asked for it; a polite nod is worse than a
 jab. Reserve this for obvious user error — not ambiguous bugs, not design
 calls, not anything where blame is unclear.
 
+## Theming (colors)
+
+All UI color comes from palette roles defined in `web/src/styles.css`. The
+`@theme` block there maps `--palette-*` CSS vars to Tailwind utilities; the
+palette itself is swapped at runtime by `@learnrobotics/themes` (`applyPalette`),
+which writes `[data-palette="…"]` blocks. Light/dark is just two palettes.
+
+**Don't use raw color utilities** (`bg-white`, `text-black`, `ring-black/10`,
+`bg-neutral-800`, etc.) in components or lessons — they bypass the palette and
+break in dark mode or non-default palettes. Reach for:
+
+- Chrome: `bg-background`, `bg-background-offset`, `text-primary`,
+  `text-foreground-muted`, `text-foreground-subtle`, `border-background-offset`.
+- Semantic: `text-accent-primary` (primary action/link), `text-accent-danger`
+  (destructive), `text-diagnostic-{error,warning,info,hint,success}`.
+- Editor/token roles: `bg-editor-background`, `text-token-keyword`, etc.
+
+`@theme { --color-*: initial; }` deliberately wipes the entire color
+namespace, so Tailwind's built-in color utilities (`bg-black`, `shadow-black/50`,
+`ring-white/20`, `border-neutral-800`, etc.) all resolve to `initial` /
+transparent. **They render nothing.** For palette-tracking color, use the
+role utilities above. For things that are genuinely theme-independent (modal
+scrim, drop shadow — depth cues, not palette concerns), use an inline
+`style={{ "background-color": "rgba(…)" }}` or `box-shadow` with a literal
+rgba; don't reach for the Tailwind color classes that look like they'd work.
+If no existing role fits for a palette-tracking need, add one in `styles.css`
+and the themes package — don't invent a one-off hex.
+
+See the top of `web/src/styles.css` for the full role list and the reasoning
+behind absent aliases (`red`/`blue`/`green` were removed as ambiguous).
+
 ## Repo shape
 
 - pnpm workspace. `pnpm-workspace.yaml` lists `web`, `packages/*`, and
