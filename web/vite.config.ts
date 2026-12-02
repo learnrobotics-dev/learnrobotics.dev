@@ -8,6 +8,7 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import mdx from "@mdx-js/rollup";
 import { mdRaw } from "./vite-plugins/md-raw";
 import { watchContent } from "./vite-plugins/watch-content";
+import { lessonSizeManifest } from "./vite-plugins/lesson-size-manifest";
 
 export default defineConfig({
   // BetterAuth is configured against http://localhost:5173 — pin the dev
@@ -23,6 +24,7 @@ export default defineConfig({
     tanstackStart({ customViteSolidPlugin: true }),
     mdRaw(),
     watchContent(),
+    lessonSizeManifest(),
     {
       enforce: "pre",
       ...mdx({
@@ -50,11 +52,19 @@ export default defineConfig({
       ],
     }),
     VitePWA({
+      // injectManifest mode: we own the SW source (src/offline/sw.ts) and
+      // use Workbox's own strategies/routing/expiration modules there.
+      // Precache is intentionally narrow — static icons + manifest only —
+      // so the install doesn't pull 10s of MB of lesson/Monaco/wasm up
+      // front. Everything else streams into runtime caches on demand.
+      strategies: "injectManifest",
+      srcDir: "src/offline",
+      filename: "sw.ts",
       registerType: "autoUpdate",
       injectRegister: "auto",
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,wasm}"],
-        maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+      injectManifest: {
+        globPatterns: ["manifest.webmanifest", "favicon.ico", "pwa-*.png"],
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
       },
       manifest: {
         name: "Learn Robotics",
