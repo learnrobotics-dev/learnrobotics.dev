@@ -1,9 +1,5 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
-import {
-  Citation,
-  CitationList,
-  CitationsProvider,
-} from "./Citation";
+import { Citation, CitationList, CitationsProvider } from "./Citation";
 
 const meta = {
   title: "Components/Citation",
@@ -27,7 +23,8 @@ export const Inline: Story = {
         <Citation
           href="https://www.firstinspires.org/robotics/frc"
           title="FIRST Robotics Competition"
-        />.
+        />
+        .
       </p>
       <CitationList />
     </CitationsProvider>
@@ -49,7 +46,8 @@ export const DedupedCitations: Story = {
           href="https://example.com/paper"
           title="A Paper"
           description="Referenced twice; the numbering should match."
-        />.
+        />
+        .
       </p>
       <CitationList />
     </CitationsProvider>

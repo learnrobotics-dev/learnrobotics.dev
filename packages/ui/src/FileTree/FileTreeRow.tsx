@@ -70,9 +70,7 @@ export function FileTreeRow(props: FileTreeRowProps) {
       onDblClick={(e) => props.onDblClick(e)}
       onContextMenu={(e) => props.onContextMenu(e)}
     >
-      <Show
-        when={props.node.isDirectory}
-      >
+      <Show when={props.node.isDirectory}>
         <span
           class="inline-flex w-4 flex-shrink-0 items-center justify-center transition-transform"
           style={{

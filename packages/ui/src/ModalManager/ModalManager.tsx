@@ -66,8 +66,75 @@ const ModalContext = createContext<ModalContextValue>();
 
 export function useModal(): ModalContextValue {
   const ctx = useContext(ModalContext);
-  if (!ctx) throw new Error("useModal must be used within ModalProvider");
+  if (!ctx) {
+    throw new Error("useModal must be used within ModalManagerProvider");
+  }
   return ctx;
+}
+
+// Module-level handle to the mounted provider, so callers anywhere in
+// the tree can `showModal(...)` without routing through `useModal()`.
+// Set by `ModalManagerProvider` onMount, cleared on cleanup. Only one
+// provider should mount at a time (the root one in `__root.tsx`).
+let activeController: ModalContextValue | null = null;
+
+function requireController(where: string): ModalContextValue | null {
+  if (activeController) return activeController;
+  if (typeof console !== "undefined") {
+    console.warn(
+      `${where} called before <ModalManagerProvider> mounted; dropping call`,
+    );
+  }
+  return null;
+}
+
+/**
+ * The common case: centered, dim backdrop, gentle shadow. Returns a
+ * function that closes the opened modal (safe to call even if the user
+ * already dismissed it).
+ *
+ * Equivalent to `useModal().open(render, { variant: "modal", anchor:
+ * "center", ...options })` but callable from anywhere without threading
+ * the hook.
+ */
+export function showModal(
+  render: Component,
+  options: Omit<OverlayOptions, "variant"> = {},
+): () => void {
+  const ctrl = requireController("showModal");
+  if (!ctrl) return () => {};
+  ctrl.open(render, {
+    variant: "modal",
+    anchor: options.anchor ?? "center",
+    size: options.size ?? "md",
+    ...options,
+  });
+  return ctrl.close;
+}
+
+/**
+ * A floating panel — rounded card, soft shadow, no backdrop. Use for
+ * non-blocking surfaces (breadcrumb navigator, command menu). Default
+ * anchor is `top-end`; override via `options.anchor` or `options.placement`.
+ */
+export function showPanel(
+  render: Component,
+  options: Omit<OverlayOptions, "variant"> = {},
+): () => void {
+  const ctrl = requireController("showPanel");
+  if (!ctrl) return () => {};
+  ctrl.open(render, {
+    variant: "panel",
+    anchor: options.anchor ?? "top-end",
+    size: options.size ?? "md",
+    ...options,
+  });
+  return ctrl.close;
+}
+
+/** Close whichever overlay is currently open. No-op if none. */
+export function closeModal(): void {
+  activeController?.close();
 }
 
 const SIZE_COLS: Record<OverlaySize, number> = {
@@ -124,14 +191,25 @@ function resolvePlacement(
 }
 
 const VARIANT_CLASSES: Record<OverlayVariant, string> = {
-  modal:
-    "rounded-lg border border-background-offset/60 bg-background shadow-xl",
-  panel:
-    "rounded-lg border border-background-offset/60 bg-background shadow-lg",
+  modal: "rounded-lg border border-background-offset/60 bg-background",
+  panel: "rounded-lg border border-background-offset/60 bg-background",
   bare: "",
 };
 
-export function ModalProvider(props: { children: JSX.Element }): JSX.Element {
+// Inline box-shadow — our @theme wipes `--color-*`, so
+// `shadow-black/N` resolves to a transparent `--tw-shadow-color`.
+// Shadows are depth cues, not palette roles; owning them here
+// means ModalManager actually delivers the lift.
+const STRUCTURAL_SHADOW: Record<OverlayVariant, string | undefined> = {
+  modal:
+    "0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 10px 20px -5px rgba(0, 0, 0, 0.4)",
+  panel: "0 10px 15px -3px rgba(0, 0, 0, 0.3)",
+  bare: undefined,
+};
+
+export function ModalManagerProvider(props: {
+  children: JSX.Element;
+}): JSX.Element {
   const [content, setContent] = createSignal<Component | null>(null);
   const [opts, setOpts] = createSignal<OverlayOptions>({});
 
@@ -147,7 +225,10 @@ export function ModalProvider(props: { children: JSX.Element }): JSX.Element {
   };
   const isOpen = () => content() !== null;
 
+  const controller: ModalContextValue = { open, close, isOpen };
+
   onMount(() => {
+    activeController = controller;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (!isOpen()) return;
@@ -155,11 +236,14 @@ export function ModalProvider(props: { children: JSX.Element }): JSX.Element {
       close();
     };
     window.addEventListener("keydown", onKey);
-    onCleanup(() => window.removeEventListener("keydown", onKey));
+    onCleanup(() => {
+      window.removeEventListener("keydown", onKey);
+      if (activeController === controller) activeController = null;
+    });
   });
 
   return (
-    <ModalContext.Provider value={{ open, close, isOpen }}>
+    <ModalContext.Provider value={controller}>
       {props.children}
       <Show when={content()}>
         {(_) => {
@@ -171,8 +255,10 @@ export function ModalProvider(props: { children: JSX.Element }): JSX.Element {
             ...resolvePlacement(size, anchor),
             ...o.placement,
           };
+          // Modals are structurally dim-backed: a modal without a
+          // backdrop isn't a modal. Panels/bare can opt in.
           const showBackdrop =
-            o.backdrop ?? (variant === "modal" ? true : false);
+            variant === "modal" ? true : (o.backdrop ?? false);
           const dismissOnBackdrop = o.dismissOnBackdrop ?? true;
 
           return (
@@ -185,6 +271,7 @@ export function ModalProvider(props: { children: JSX.Element }): JSX.Element {
                 style={{
                   "grid-column": `${placement.colStart} / ${placement.colEnd}`,
                   "grid-row": `${placement.rowStart} / ${placement.rowEnd}`,
+                  "box-shadow": STRUCTURAL_SHADOW[variant],
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -199,6 +286,12 @@ export function ModalProvider(props: { children: JSX.Element }): JSX.Element {
     </ModalContext.Provider>
   );
 }
+
+/**
+ * @deprecated Use `ModalManagerProvider` instead. Kept as an alias for
+ * existing call sites during migration.
+ */
+export const ModalProvider = ModalManagerProvider;
 
 /**
  * The 12×12 grid. Positioned below the top bar via `--topbar-h`
@@ -216,7 +309,13 @@ function OverlayRoot(props: {
       onClick={props.onBackdropClick}
     >
       <Show when={props.showBackdrop}>
-        <div class="absolute inset-0 bg-primary/40" />
+        {/* Scrim is intentionally a raw rgba — our @theme wipes
+         * `--color-*`, so `bg-black/40` would resolve to transparent.
+         * A modal dim isn't a palette role; it's always dark. */}
+        <div
+          class="absolute inset-0"
+          style={{ "background-color": "rgba(0, 0, 0, 0.4)" }}
+        />
       </Show>
       <div
         class="relative grid h-full w-full gap-0 p-4"

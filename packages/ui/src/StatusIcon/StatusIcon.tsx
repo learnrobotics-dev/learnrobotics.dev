@@ -9,13 +9,13 @@ export function StatusIcon(props: { status: LessonStatus; class?: string }) {
   return (
     <Switch>
       <Match when={props.status === "done"}>
-        <AiFillCheckCircle class={`${base()} text-green`} />
+        <AiFillCheckCircle class={`${base()} text-diagnostic-success`} />
       </Match>
       <Match when={props.status === "placement-passed"}>
-        <AiFillCheckCircle class={`${base()} text-blue`} />
+        <AiFillCheckCircle class={`${base()} text-accent-primary`} />
       </Match>
       <Match when={props.status === "in-progress"}>
-        <AiFillCheckCircle class={`${base()} text-[#e5b800]`} />
+        <AiFillCheckCircle class={`${base()} text-diagnostic-warning`} />
       </Match>
       <Match when={props.status === "todo"}>
         <AiOutlineCheckCircle class={`${base()} text-foreground-subtle`} />
@@ -24,9 +24,18 @@ export function StatusIcon(props: { status: LessonStatus; class?: string }) {
   );
 }
 
-export const statusLabel: Record<LessonStatus, string> = {
+export type StatusLabels = Record<LessonStatus, string>;
+
+export const defaultStatusLabels: StatusLabels = {
   done: "Completed",
   "placement-passed": "Passed placement",
   "in-progress": "In progress",
   todo: "Not started",
 };
+
+export function statusLabel(
+  status: LessonStatus,
+  labels: StatusLabels = defaultStatusLabels,
+): string {
+  return labels[status];
+}

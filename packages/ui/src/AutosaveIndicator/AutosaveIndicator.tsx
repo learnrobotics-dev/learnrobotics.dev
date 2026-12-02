@@ -24,13 +24,13 @@ export function AutosaveIndicator(props: {
       case "saving":
         return "bg-foreground-muted animate-pulse";
       case "saved":
-        return "bg-green";
+        return "bg-diagnostic-success";
       default:
         return "bg-foreground-subtle";
     }
   };
   const textClass = () =>
-    state() === "saved" ? "text-green" : "text-foreground-muted";
+    state() === "saved" ? "text-diagnostic-success" : "text-foreground-muted";
   return (
     <span
       class={`flex items-center gap-1.5 text-[11px] ${textClass()}`}

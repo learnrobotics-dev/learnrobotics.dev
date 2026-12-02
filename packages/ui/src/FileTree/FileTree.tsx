@@ -202,8 +202,7 @@ export function FileTree(props: FileTreeProps) {
         e.preventDefault();
         const last = list[list.length - 1]!;
         setFocusedKey(last.node.key);
-        if (props.selectedKey === undefined)
-          setInternalSelected(last.node.key);
+        if (props.selectedKey === undefined) setInternalSelected(last.node.key);
         break;
       }
       case "Enter": {

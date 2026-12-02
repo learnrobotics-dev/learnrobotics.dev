@@ -182,10 +182,6 @@ export const BackdropOverride: Story = {
         options={{ variant: "panel", backdrop: true }}
       />
       <OpenButton
-        label="modal, no backdrop"
-        options={{ variant: "modal", backdrop: false }}
-      />
-      <OpenButton
         label="sticky (no backdrop dismiss)"
         options={{ variant: "modal", dismissOnBackdrop: false }}
       />

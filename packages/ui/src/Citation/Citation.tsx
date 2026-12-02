@@ -85,7 +85,7 @@ export function CitationList() {
     <Show when={ctx.list().length > 0}>
       <section
         id="citations"
-        class="not-prose mt-12 border-t border-background-offset/60 pt-6"
+        class="not-prose mt-5 border-t border-background-offset/60 pt-6"
       >
         <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
           Citations
