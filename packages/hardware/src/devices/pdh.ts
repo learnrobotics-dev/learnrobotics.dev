@@ -23,7 +23,7 @@ const headerPins: PinConfiguration[] = [
   {
     id: "in-",
     label: "V- Input",
-    position: { x: -80, y: -HALF_HEIGHT },
+    position: { x: -70, y: -HALF_HEIGHT },
     side: "top",
     kind: "ground",
   },
@@ -89,7 +89,9 @@ for (let channel = 0; channel < 24; channel++) {
 
 export const pdh: DeviceConfiguration = {
   kind: "pdh",
-  displayName: "PDH",
+  displayName: "Power Distribution",
+  description:
+    "Splits battery power across 24 fused output channels. Reports current draw over the CAN bus.",
   size: { width: WIDTH, height: HEIGHT },
   pins: [...headerPins, ...outputPins],
   configFields: [

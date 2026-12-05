@@ -3,6 +3,8 @@ import type { DeviceConfiguration } from "../types.js";
 export const battery: DeviceConfiguration = {
   kind: "battery",
   displayName: "Battery",
+  description:
+    "12V sealed lead-acid battery. The only power source on the robot.",
   size: { width: 120, height: 80 },
   pins: [
     {

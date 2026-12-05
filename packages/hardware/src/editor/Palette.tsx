@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import type { DeviceRegistry, HardwareKind } from "../types.js";
 import { Generic } from "../caricatures/Generic.jsx";
 
@@ -17,9 +17,8 @@ const THUMB_SIZE = 72;
 
 /**
  * Headless vertical list of device kinds, each with a tiny caricature
- * preview sourced from the registry. No store coupling — caller passes
- * `registry` + `armed` + `onPick`. Styled minimally; the embedding app
- * decides chrome.
+ * preview + name + description sourced from the registry. No store
+ * coupling — caller passes `registry` + `armed` + `onPick`.
  */
 export function Palette(props: PaletteProps) {
   return (
@@ -32,7 +31,8 @@ export function Palette(props: PaletteProps) {
         padding: "12px",
         background: "#111827",
         "border-right": "1px solid #1f2937",
-        "min-width": "140px",
+        width: "260px",
+        "overflow-y": "auto",
       }}
     >
       <For each={Object.values(props.registry)}>
@@ -44,9 +44,9 @@ export function Palette(props: PaletteProps) {
             onClick={() => props.onPick(def.kind)}
             style={{
               display: "flex",
-              "align-items": "center",
-              gap: "8px",
-              padding: "6px 8px",
+              "align-items": "flex-start",
+              gap: "10px",
+              padding: "8px",
               background:
                 props.armed === def.kind ? "#1e3a8a" : "transparent",
               border:
@@ -58,7 +58,6 @@ export function Palette(props: PaletteProps) {
               cursor: "pointer",
               "text-align": "left",
               "font-family": "sans-serif",
-              "font-size": "12px",
             }}
           >
             <svg
@@ -70,7 +69,31 @@ export function Palette(props: PaletteProps) {
             >
               <Generic configuration={def} />
             </svg>
-            <span>{def.displayName}</span>
+            <div
+              style={{
+                display: "flex",
+                "flex-direction": "column",
+                gap: "4px",
+                "min-width": 0,
+              }}
+            >
+              <span style={{ "font-size": "13px", "font-weight": "600" }}>
+                {def.displayName}
+              </span>
+              <Show when={def.description}>
+                {(d) => (
+                  <span
+                    style={{
+                      "font-size": "11px",
+                      "line-height": "1.4",
+                      color: "#94a3b8",
+                    }}
+                  >
+                    {d()}
+                  </span>
+                )}
+              </Show>
+            </div>
           </button>
         )}
       </For>

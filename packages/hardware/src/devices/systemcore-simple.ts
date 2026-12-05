@@ -1,5 +1,9 @@
 import type { DeviceConfiguration, PinConfiguration } from "../types.js";
-import { CAN_H_COLOUR, CAN_L_COLOUR } from "../caricatures/palette.js";
+import {
+  CAN_H_COLOUR,
+  CAN_L_COLOUR,
+  PWM_COLOUR,
+} from "../caricatures/palette.js";
 
 const SMART_IO_COUNT = 6;
 const SMART_IO_SPACING = 20;
@@ -13,6 +17,8 @@ const SMART_IO_SPACING = 20;
 export const systemcoreSimple: DeviceConfiguration = {
   kind: "systemcore-simple",
   displayName: "SystemCore Simple",
+  description:
+    "Main robot controller. Runs user code and talks to motor controllers over CAN or Smart IO (PWM).",
   size: { width: 180, height: 160 },
   pins: [
     {
@@ -76,5 +82,6 @@ function smartIoPins(): PinConfiguration[] {
     position: { x: 90, y: topY + i * SMART_IO_SPACING },
     side: "right" as const,
     kind: "pwm" as const,
+    color: PWM_COLOUR,
   }));
 }

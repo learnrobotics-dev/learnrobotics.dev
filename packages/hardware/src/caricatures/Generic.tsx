@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 import type {
   ConfigFieldSpec,
   DeviceConfiguration,
@@ -26,6 +26,11 @@ export interface GenericProps {
    */
   hoveredPins?: ReadonlySet<string>;
   /**
+   * Pin id currently armed as the start of a wire draft. Renders big
+   * with a ring so the user can see what they're drawing from.
+   */
+  focusedPin?: string;
+  /**
    * Current values of the element's config fields (keyed by
    * `ConfigFieldSpec.id`). Rendered as inline inputs inside the body
    * when `configuration.configFields` is non-empty.
@@ -33,10 +38,17 @@ export interface GenericProps {
   configValues?: Record<string, string>;
   /** Fires when the user edits an inline config field. */
   onConfigChange?: (fieldId: string, value: string) => void;
+  /**
+   * When provided, pins become clickable targets. First click starts a
+   * wire draft, second click on another pin closes it — but all of
+   * that lives in the caller; this callback just reports the pin id.
+   */
+  onPinClick?: (pinId: string) => void;
 }
 
 const PIN_RADIUS = 5;
 const PIN_RADIUS_HOVERED = 7;
+const PIN_RADIUS_BIG = 12;
 const PIN_LABEL_OFFSET = 10;
 const LABEL_FONT_SIZE = 16;
 const PIN_LABEL_FONT_SIZE = 13;
@@ -74,6 +86,8 @@ export function Generic(props: GenericProps) {
             flipH={props.flipH}
             flipV={props.flipV}
             hovered={props.hoveredPins?.has(pin.id) ?? false}
+            focused={props.focusedPin === pin.id}
+            onClick={props.onPinClick}
           />
         )}
       </For>
@@ -162,22 +176,61 @@ function PinGlyph(props: {
   flipH?: boolean;
   flipV?: boolean;
   hovered: boolean;
+  focused?: boolean;
+  onClick?: (pinId: string) => void;
 }) {
+  const [pointerOver, setPointerOver] = createSignal(false);
   const colour = () => props.pin.color ?? PIN_KIND_COLOUR[props.pin.kind];
   const localPos = () =>
     effectivePinLocal(props.pin.position, props.flipH, props.flipV);
   const side = () => effectivePinSide(props.pin.side, props.flipH, props.flipV);
   const label = () => labelPlacement(localPos(), side());
+  const big = () => pointerOver() || props.focused;
+  const radius = () =>
+    big() ? PIN_RADIUS_BIG : props.hovered ? PIN_RADIUS_HOVERED : PIN_RADIUS;
+  const stroke = () => (big() ? 2.5 : props.hovered ? 2 : 1);
   return (
     <g data-pin={props.pin.id}>
       <circle
         cx={localPos().x}
         cy={localPos().y}
-        r={props.hovered ? PIN_RADIUS_HOVERED : PIN_RADIUS}
+        r={radius()}
         fill={colour()}
         stroke={PIN_STROKE}
-        stroke-width={props.hovered ? 2 : 1}
+        stroke-width={stroke()}
+        style={{ cursor: props.onClick ? "pointer" : undefined }}
+        onPointerEnter={() => setPointerOver(true)}
+        onPointerLeave={() => setPointerOver(false)}
+        onPointerDown={
+          props.onClick
+            ? (e) => {
+                // Don't let the element's drag handler grab this
+                // pointerdown — a pin click must stay a click.
+                e.stopPropagation();
+              }
+            : undefined
+        }
+        onClick={
+          props.onClick
+            ? (e) => {
+                e.stopPropagation();
+                props.onClick!(props.pin.id);
+              }
+            : undefined
+        }
       />
+      <Show when={props.focused}>
+        <circle
+          cx={localPos().x}
+          cy={localPos().y}
+          r={radius() + 4}
+          fill="none"
+          stroke={colour()}
+          stroke-width={1.5}
+          stroke-dasharray="3 3"
+          pointer-events="none"
+        />
+      </Show>
       <Show when={props.pin.label}>
         {(label_) => (
           <text
@@ -188,6 +241,7 @@ function PinGlyph(props: {
             fill={PIN_LABEL_FILL}
             font-size={`${PIN_LABEL_FONT_SIZE}`}
             font-family="sans-serif"
+            pointer-events="none"
           >
             {label_()}
           </text>

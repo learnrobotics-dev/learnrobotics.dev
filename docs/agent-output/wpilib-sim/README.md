@@ -22,12 +22,14 @@ file, it's linked; where it's still TBD, no file exists yet.
 | 3 | Sim engine foundations (rapier3d, world, snapshots, renderer stub) | 2 | written | [03-sim-engine-foundations.md](03-sim-engine-foundations.md) |
 | 4 | **Wheel friction model (slip-based, weight transfer, carpet)** | 3 | written | [04-wheel-friction-model.md](04-wheel-friction-model.md) |
 | 5 | Drivetrains (tank / mecanum / swerve over the wheel model) | 4 | written | [05-drivetrains.md](05-drivetrains.md) |
-| 6 | End-effector + grab/release constraint | 5 | tbd | — |
-| 7 | Scoring zones + match timer + HUD | 6 | tbd | — |
-| 8 | Replay recorder + headless grader | 2, 7 | tbd | — |
-| 9 | Rust-coded levels (`drive-to-location`, `place-piece-at-location`, …) | 7 | tbd | — |
-| 10 | Input sources (editor panel, WASD, gamepad popout) | 3 | tbd | — |
-| 11 | VFS preopens for `/deploy` + `/logs` (incl. DataLog later) | 1 | tbd | — |
+| 6 | **Hardware mapping (`hardware.json` + CodeSim settings panel)** | 1, 5 | written | [06-hardware-mapping.md](06-hardware-mapping.md) |
+| 7 | End-effector + grab/release constraint | 6 | tbd | — |
+| 8 | Scoring zones + match timer + HUD | 7 | tbd | — |
+| 9 | Replay recorder + headless grader | 2, 8 | tbd | — |
+| 10 | Rust-coded levels (`drive-to-location`, `place-piece-at-location`, …) | 8 | tbd | — |
+| 11 | Input sources (editor panel, WASD, gamepad popout) | 3, 6 | tbd | — |
+| 12 | VFS preopens for `/deploy` + `/logs` (incl. DataLog later) | 1 | tbd | — |
+| 13+ | Vendor libs (REVLib, Phoenix 6, PathPlanner) — one dependency each | 6 | tbd | — |
 
 ## Directional commitments
 
@@ -61,6 +63,20 @@ plan assumes them:
   `cargo test`, shares types with the engine, no schema drift. Lesson
   designers (not students) author levels. Students never touch the level
   Rust; they only touch their Java.
+- **Hardware identity is `hardware.json`.** Every "CAN ID 13 is the
+  left-back drive motor" mapping lives in a single VFS file at
+  `/deploy/hardware.json`. The sim reads it at level init; HAL
+  intrinsics consult it when Java calls `new TalonFX(13)`. Students'
+  Java either hardcodes IDs that match (common FRC pattern) or reads
+  the JSON via an optional helper. The CodeSim variant surfaces the
+  mapping in a sidebar panel with diagnostics for mismatches. See
+  phase 6.
+- **Two editor variants, deliberately.** `CodeRunner` is the lean
+  Java variant — no sim worker, no WPILib deps, no hardware panel.
+  `CodeSim` is the full robot UI — 3D viewport, inputs, hardware
+  panel, match timer, replay (later). Shared infrastructure
+  (Session, VFS, worker protocol, dependency window) lives in
+  `@learnrobotics/execution` + `@learnrobotics/dependencies`.
 
 ## Why a series, not one doc
 

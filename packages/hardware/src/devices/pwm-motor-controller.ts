@@ -4,6 +4,8 @@ import { PWM_COLOUR } from "../caricatures/palette.js";
 export const pwmMotorController: DeviceConfiguration = {
   kind: "pwm-motor-controller",
   displayName: "PWM Motor Controller",
+  description:
+    "Drives a brushed DC motor from a Smart IO PWM signal. Takes 12V in, outputs variable voltage to the motor.",
   size: { width: 220, height: 120 },
   pins: [
     {

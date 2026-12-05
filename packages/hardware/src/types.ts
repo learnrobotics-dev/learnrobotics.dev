@@ -88,6 +88,12 @@ export interface ConfigFieldSpec {
 export interface DeviceConfiguration {
   kind: HardwareKind;
   displayName: string;
+  /**
+   * Short human description of the device, surfaced in the palette so
+   * new users know what each component actually does. One or two
+   * sentences max — not pedagogy, just a label-extension.
+   */
+  description?: string;
   size: LocalSize;
   pins: PinConfiguration[];
   /** Optional fields rendered inside the caricature body. */
