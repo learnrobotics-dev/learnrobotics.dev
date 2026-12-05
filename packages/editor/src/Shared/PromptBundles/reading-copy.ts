@@ -5,7 +5,7 @@ export type ReadingCopyBundleInput = {
   systemPrompt?: string | null;
 };
 
-export const DEFAULT_SYSTEM_PROMPT = `I'm a high-school FIRST Robotics student working through a lesson from learnrobotics.dev. Please help me understand it.
+export const DEFAULT_SYSTEM_PROMPT = `I'm a high-school FIRST Robotics student working through a lesson from week0.dev. Please help me understand it.
 
 For this whole conversation:
 - Explain things in a way that reinforces the article, and point me to sections by heading when relevant.

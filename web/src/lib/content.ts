@@ -7,6 +7,7 @@ export type {
   LessonImportance,
   LessonStatus,
   IndexedLesson,
+  IndexedNonQuizLesson,
   IndexedChapter,
   IndexedUnit,
   IndexedStarter,

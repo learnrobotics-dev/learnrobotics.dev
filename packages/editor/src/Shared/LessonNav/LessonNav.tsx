@@ -16,7 +16,7 @@ export function LessonNav(props: LessonNavProps) {
   return (
     <nav
       aria-label="Lesson navigation"
-      class="mt-10 flex w-full flex-col items-stretch justify-between gap-3 border-t border-background-offset/60 pt-6 sm:flex-row"
+      class="@container mt-10 flex w-full flex-col items-stretch justify-between gap-3 border-t border-background-offset/60 pt-6 @sm:flex-row"
     >
       <Show
         when={props.prev}

@@ -22,9 +22,11 @@ export function runtimeDependenciesFor(kind: LessonKind): readonly string[] {
   switch (kind) {
     case "code":
     case "sim":
+    case "simulate":
       return CODE_LESSON_BUNDLES;
     case "reading":
     case "quiz":
+    case "wire":
       return [];
   }
 }

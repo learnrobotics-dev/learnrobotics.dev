@@ -1,6 +1,12 @@
 import type { JSX } from "solid-js";
 
-export type LessonKind = "reading" | "code" | "sim" | "quiz";
+export type LessonKind =
+  | "reading"
+  | "code"
+  | "sim"
+  | "quiz"
+  | "wire"
+  | "simulate";
 
 export type LessonImportance = "essential" | "useful" | "niche";
 
@@ -77,8 +83,29 @@ export type QuizLessonDef = LessonBase & {
   questions?: readonly QuizQuestion[];
 };
 
+export type WireLessonDef = LessonBase & {
+  kind: "wire";
+  starter?: string;
+  /** See `CodeLessonDef.project`. */
+  project?: string;
+};
+
+export type SimulateLessonDef = LessonBase & {
+  kind: "simulate";
+  starter?: string;
+  /** See `CodeLessonDef.project`. */
+  project?: string;
+  simulator?: string;
+  recording?: string;
+};
+
 export type LessonDef =
-  ReadingLessonDef | CodeLessonDef | SimLessonDef | QuizLessonDef;
+  | ReadingLessonDef
+  | CodeLessonDef
+  | SimLessonDef
+  | QuizLessonDef
+  | WireLessonDef
+  | SimulateLessonDef;
 
 export type ChapterDef = {
   id: string;

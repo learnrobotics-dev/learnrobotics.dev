@@ -36,7 +36,7 @@ function toRange(r: {
 
 export function bindRecorder(
   editor: EditorLike,
-  dispatcher: EventDispatcher,
+  eventDispatcher: EventDispatcher,
   opts: BindRecorderOptions,
   // Optional model override, useful when the caller already has the model
   // handle from `onMount`'s third arg. Falls back to `editor.getModel()`.
@@ -63,7 +63,7 @@ export function bindRecorder(
   const now =
     opts.now ??
     (() => {
-      const dispatcherT = dispatcher.now();
+      const dispatcherT = eventDispatcher.now();
       return dispatcherT > 0 ? dispatcherT : localNow();
     });
 
@@ -71,20 +71,20 @@ export function bindRecorder(
   const disposers: Array<() => void> = [];
 
   if (model) {
-    const sub = model.onDidChangeContent((event) => {
-      if (dispatcher.isPaused()) return;
+    const changeSubscription = model.onDidChangeContent((event) => {
+      if (eventDispatcher.isPaused()) return;
       const changes: MonacoChange[] = event.changes.map((c) => ({
         range: toRange(c.range),
         text: c.text,
       }));
-      dispatcher.emit({
+      eventDispatcher.emit({
         t: now(),
         type: "edit",
         file: opts.fileOf(),
         changes,
       });
     });
-    disposers.push(() => sub.dispose());
+    disposers.push(() => changeSubscription.dispose());
   }
 
   // Throttle cursor/selection: leading emit + trailing timer.
@@ -104,7 +104,7 @@ export function bindRecorder(
     };
 
     const schedule = (payload: T) => {
-      if (dispatcher.isPaused()) return;
+      if (eventDispatcher.isPaused()) return;
       const t = now();
       if (t - lastEmit >= throttleMs) {
         lastEmit = t;
@@ -131,7 +131,7 @@ export function bindRecorder(
 
   const cursorThrottle = makeThrottled<{ line: number; column: number }>(
     ({ line, column }) => {
-      dispatcher.emit({
+      eventDispatcher.emit({
         t: now(),
         type: "cursor",
         file: opts.fileOf(),
@@ -142,7 +142,7 @@ export function bindRecorder(
   );
 
   const selectionThrottle = makeThrottled<MonacoRange[]>((ranges) => {
-    dispatcher.emit({
+    eventDispatcher.emit({
       t: now(),
       type: "selection",
       file: opts.fileOf(),

@@ -1,26 +1,11 @@
-import type { SourceMap } from "@learnrobotics/vfs";
+// Re-export from @learnrobotics/execution. The protocol lives in the
+// execution package so the production worker, the dev profiler worker,
+// and any future test harness all speak the same message shapes.
 
-export type Diagnostic = {
-  readonly type: string;
-  readonly severity: "error" | "warning" | "other";
-  readonly message: string;
-  readonly lineNumber: number;
-  readonly columnNumber?: number;
-  readonly fileName: string;
-};
-
-export type RunRequest =
-  { type: "run"; files: SourceMap; activeFile: string } | { type: "prefetch" };
-
-export type RunEvent =
-  | { type: "phase"; phase: "fetching-deps" | "compiling" | "running" }
-  | { type: "deps-ready" }
-  | { type: "deps-progress"; received: number; total: number | null }
-  | { type: "log"; message: string }
-  | { type: "diagnostics"; diagnostics: Diagnostic[] }
-  | { type: "done"; ok: true }
-  | {
-      type: "error";
-      stage: "fetch-deps" | "compile" | "run" | "pick-main" | "unknown";
-      message: string;
-    };
+export type {
+  Diagnostic,
+  Timing,
+  TimingPhase,
+  ExecutionEvent as RunEvent,
+  ExecutionRequest as RunRequest,
+} from "@learnrobotics/execution";

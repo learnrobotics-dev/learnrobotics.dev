@@ -17,6 +17,8 @@ const kindLabel: Record<LessonKind, string> = {
   code: "Code",
   sim: "Sim",
   quiz: "Quiz",
+  wire: "Wire",
+  simulate: "Sim",
 };
 
 const importanceLabel: Record<LessonImportance, string> = {
@@ -31,8 +33,37 @@ const importanceClass: Record<LessonImportance, string> = {
   niche: "border-foreground-subtle text-foreground-subtle",
 };
 
+const COLLAPSED_STORAGE_KEY = "courseRow:collapsed";
+
+function readCollapsed(): Set<string> {
+  if (typeof localStorage === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(COLLAPSED_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+const [collapsedSlugs, setCollapsedSlugs] =
+  createSignal<Set<string>>(readCollapsed());
+
+function toggleCollapsed(slug: string) {
+  setCollapsedSlugs((prev) => {
+    const next = new Set(prev);
+    if (next.has(slug)) next.delete(slug);
+    else next.add(slug);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify([...next]));
+    }
+    return next;
+  });
+}
+
 export function CourseRow(props: { course: IndexedUnit }) {
-  const [expanded, setExpanded] = createSignal(true);
+  const expanded = () => !collapsedSlugs().has(props.course.slug);
   const offline = createUnitDownloadedStatus(() => props.course.slug);
 
   const progress = () => {
@@ -48,7 +79,7 @@ export function CourseRow(props: { course: IndexedUnit }) {
     <section class="py-4">
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => toggleCollapsed(props.course.slug)}
         aria-expanded={expanded()}
         class="group flex w-full items-start gap-5 text-left"
       >
@@ -57,8 +88,8 @@ export function CourseRow(props: { course: IndexedUnit }) {
           style={{ transform: expanded() ? "rotate(90deg)" : "rotate(0deg)" }}
         />
         <div class="flex-1">
-          <div class="flex items-center gap-6">
-            <h2 class="text-3xl font-semibold tracking-tight">
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+            <h2 class="text-2xl font-semibold tracking-tight md:text-3xl">
               {props.course.title}
             </h2>
             <CourseProgress
@@ -143,7 +174,7 @@ function CourseProgress(props: {
   const startedPct = () =>
     props.total === 0 ? 0 : (props.started / props.total) * 100;
   return (
-    <div class="flex flex-1 items-center gap-3">
+    <div class="flex w-full items-center gap-3 md:ml-auto md:w-1/2">
       <div
         class="flex h-2 flex-1 overflow-hidden rounded-full bg-background-offset"
         role="progressbar"
@@ -160,8 +191,19 @@ function CourseProgress(props: {
           style={{ width: `${startedPct()}%` }}
         />
       </div>
-      <span class="shrink-0 font-mono text-xs text-foreground-muted">
-        {props.done} / {props.total}
+      <span
+        class="w-14 shrink-0 whitespace-nowrap text-right font-mono text-sm tabular-nums text-foreground-muted"
+        classList={{
+          "text-diagnostic-success":
+            props.total > 0 && props.done === props.total,
+        }}
+      >
+        <Show
+          when={props.total > 0 && props.done === props.total}
+          fallback={<>{props.done} / {props.total}</>}
+        >
+          Completed!
+        </Show>
       </span>
     </div>
   );
@@ -171,7 +213,7 @@ function ChapterBox(props: { unit: IndexedUnit; chapter: IndexedChapter }) {
   return (
     <div
       id={`chapter-${props.chapter.id}`}
-      class="scroll-mt-20 rounded-lg border border-background-offset p-7"
+      class="scroll-mt-20 rounded-lg border border-background-offset p-5"
     >
       <h3 class="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
         {props.chapter.title}
