@@ -1,0 +1,8 @@
+import { defineChapter } from "../../../lib/define";
+
+export default defineChapter({
+  id: "programming",
+  title: "Programming a tank drive",
+  description:
+    "Bind motors, send power, time your movements, and read gamepad input.",
+});
