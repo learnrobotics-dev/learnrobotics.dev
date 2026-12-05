@@ -90,7 +90,7 @@ export const Route = createRootRoute({
     meta: [
       { charset: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Learn Robotics" },
+      { title: "week0.dev" },
     ],
     links: [
       { rel: "stylesheet", href: styles },
@@ -183,14 +183,16 @@ function RootDocument() {
   //   - Explicit `themeKind` ("light" | "dark") → SSR writes
   //     `[data-palette]` + class so first paint matches the user's
   //     choice. No flash.
-  //   - `themeKind === null` (never touched, follow system) → SSR
-  //     omits both attributes. The base layer in PALETTE_STYLESHEET
-  //     paints via `prefers-color-scheme`; the client's
-  //     `HtmlThemeClassSync` then applies the specific favorite on
+  //   - `themeKind === null` (never set) → default to dark.
+  //   - `themeKind === "system"` → SSR omits both attributes. The base
+  //     layer in PALETTE_STYLESHEET paints via `prefers-color-scheme`;
+  //     the client's `HtmlThemeClassSync` applies the favorite on
   //     hydration.
   const explicitKind = (): "light" | "dark" | null => {
     const stored = ctx().session?.themeKind;
-    return stored === "light" || stored === "dark" ? stored : null;
+    if (stored === "light" || stored === "dark") return stored;
+    if (stored === "system") return null;
+    return "dark";
   };
   const paletteId = (): string | null => {
     const kind = explicitKind();

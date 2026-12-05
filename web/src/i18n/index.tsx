@@ -42,11 +42,11 @@ export const UnsupportedLanguagesNotice: Component = () => (
     {m.settings_lang_unsupported_notice_prefix()}
     <a
       class="text-accent-primary underline underline-offset-4"
-      href="https://github.com/learnrobotics-dev/learnrobotics.dev"
+      href="https://github.com/week0-dev/week0.dev"
       target="_blank"
       rel="noreferrer"
     >
-      github.com/learnrobotics-dev/learnrobotics.dev
+      github.com/week0-dev/week0.dev
     </a>
     {m.settings_lang_unsupported_notice_suffix()}
   </p>

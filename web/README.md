@@ -1,4 +1,4 @@
-# learnrobotics.dev
+# week0.dev
 
 TanStack Start (Solid) + Cloudflare Workers + D1 + Better Auth (Drizzle adapter).
 

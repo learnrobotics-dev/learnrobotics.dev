@@ -5,9 +5,9 @@
       "allowed": {
         "methods": ["GET", "HEAD"],
         "origins": [
-          "https://learnrobotics.dev",
-          "https://www.learnrobotics.dev",
-          "https://preview.learnrobotics.dev",
+          "https://week0.dev",
+          "https://www.week0.dev",
+          "https://preview.week0.dev",
           "http://localhost:5173"
         ],
         "headers": ["*"]

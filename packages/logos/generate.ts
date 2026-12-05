@@ -30,11 +30,11 @@ const webPublic = resolve(here, "..", "..", "web", "public");
 const stylesPath = resolve(here, "..", "..", "web", "src", "styles.css");
 const stylesSrc = readFileSync(stylesPath, "utf8");
 const primaryMatch = stylesSrc.match(
-  /--color-primary:\s*light-dark\(\s*(#[0-9a-fA-F]+)\s*,\s*(#[0-9a-fA-F]+)\s*\)/,
+  /--palette-app-foreground:\s*light-dark\(\s*(#[0-9a-fA-F]+)\s*,\s*(#[0-9a-fA-F]+)\s*\)/,
 );
 if (!primaryMatch) {
   throw new Error(
-    `logos/generate.ts: could not find --color-primary light-dark(...) in ${stylesPath}`,
+    `logos/generate.ts: could not find --palette-app-foreground light-dark(...) in ${stylesPath}`,
   );
 }
 const [, black, white] = primaryMatch;
@@ -49,14 +49,14 @@ const variants: Variant[] = [
 ];
 
 const wordmark = {
-  source: "learnrobotics.dev.svg",
-  slug: "learnrobotics.dev",
+  source: "week0.dev.svg",
+  slug: "week0.dev",
   widths: [320, 640, 1280],
 };
 
 const square = {
-  source: "lr.d.svg",
-  slug: "lr.d",
+  source: "w0.svg",
+  slug: "w0",
   sizes: [16, 32, 48, 64, 128, 180, 192, 256, 384, 512, 1024],
 };
 

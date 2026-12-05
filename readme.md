@@ -1,12 +1,12 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./logos/learnrobotics.dev-dark.svg" />
-    <img src="./logos/learnrobotics.dev-light.svg" alt="learnrobotics.dev" width="400" />
+    <source media="(prefers-color-scheme: dark)" srcset="./packages/logos/week0.dev-dark.svg" />
+    <img src="./packages/logos/week0.dev-light.svg" alt="week0.dev" width="400" />
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://learnrobotics.dev">learnrobotics.dev</a> · preview at <a href="https://preview.learnrobotics.dev">preview.learnrobotics.dev</a>
+  <a href="https://week0.dev">week0.dev</a> · preview at <a href="https://preview.week0.dev">preview.week0.dev</a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ This is a in development project for teaching FIRST programming
 ## Cloning
 
 ```sh
-git clone git@github.com:learnrobotics-dev/learnrobotics.dev.git
+git clone git@github.com:week0-dev/week0.dev.git
 ```
 
 If you clone without recursive, run
@@ -69,18 +69,18 @@ This codebase is total slop right now as I push towards getting a feel for exact
 
 # Licensing
 
-Just want your students to use `learnrobotics.dev`? Go ahead, even for a paid camp or class. Licensing only matters if you want to **copy, adapt, or host** our content or code yourself.
+Just want your students to use `week0.dev`? Go ahead, even for a paid camp or class. Licensing only matters if you want to **copy, adapt, or host** our content or code yourself.
 
 - **No license needed:** using the site with students (camps, teams, classes), or linking to any lesson
 - **Free with credit (noncommercial):** copying or adapting lessons for things like team training docs or class handouts. Credit us and share your version under the same license:
-  > Adapted from [learnrobotics.dev](https://learnrobotics.dev), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  > Adapted from [week0.dev](https://week0.dev), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - **Commercial license needed:** hosting your own paid, subscription, or ad-supported instance, or using our content in a paid product (book, paid course, etc.)
 
 Doing something we'd probably get behind, like a nonprofit program, community event, or FIRST outreach? Reach out to `licensing@kennan.dev` and we'll work something out, most likely for free. Same address for questions or commercial licenses.
 
 ## Your code is yours
 
-You own the code you write on learnrobotics.dev. Use it on your robot, share it, open-source it, whatever you want. Starter code we provide is MIT-0, so mixing it into your project is no problem.
+You own the code you write on week0.dev. Use it on your robot, share it, open-source it, whatever you want. Starter code we provide is MIT-0, so mixing it into your project is no problem.
 
 _Summaries below; the files in [LICENSES](./LICENSES) are what actually count._
 

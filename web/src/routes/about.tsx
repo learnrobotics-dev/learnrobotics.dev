@@ -25,7 +25,7 @@ function About() {
       <main class="mx-auto max-w-3xl px-6 py-12 space-y-12">
         <section class="space-y-4">
           <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
-            About Learn Robotics
+            About week0.dev
           </h1>
           <p class="text-foreground-muted">
             Programming for <FIRST /> is a difficult environment to learn in.
@@ -73,7 +73,7 @@ function About() {
         <section class="space-y-4 border-t border-background-offset pt-8">
           <h2 class="text-xl font-semibold tracking-tight">Licensing</h2>
           <p class="text-foreground-muted">
-            learnrobotics.dev isn't open source. The reasoning is simple: we
+            week0.dev isn't open source. The reasoning is simple: we
             never want to prevent someone from doing something cool with this
             work. We do want to prevent someone taking it without effort and
             making money off it.

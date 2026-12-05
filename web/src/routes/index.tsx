@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { createMemo, For } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { NoHydration } from "solid-js/web";
+import { useEnvironment } from "~/lib/environment-context";
 import * as v from "valibot";
 import { CourseRow } from "~/components/CourseRow/CourseRow";
 import { FIRST } from "@learnrobotics/ui";
@@ -73,6 +74,7 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const loaderData = Route.useLoaderData();
+  const environment = useEnvironment();
   const progress = createMemo(() =>
     buildProgress(
       loaderData().startedEntries ?? [],
@@ -110,7 +112,9 @@ function Landing() {
       <main>
         <div class="mx-auto max-w-6xl max-md:px-2 min-md:px-4 pt-2">
           <div class="mb-2 space-y-3">
-            <Note>{m.home_pre_alpha_notice()}</Note>
+            <Show when={environment() === "production"}>
+              <Note>{m.home_pre_alpha_notice()}</Note>
+            </Show>
             <NoHydration>
               <noscript>
                 <div
@@ -139,7 +143,7 @@ function Landing() {
               {m.home_mobile_notice_suffix()}
             </Note>
           </div>
-          <section class="flex flex-col gap-6 py-2 sm:flex-row sm:items-center sm:justify-between">
+          <section class="flex flex-col gap-6 py-2 md:flex-row md:items-center md:justify-between">
             <div class="max-w-2xl flex-1 space-y-3">
               <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
                 {m.home_tagline_prefix()}
@@ -201,10 +205,9 @@ function Landing() {
               {m.home_more_coming_soon()}
             </h2>
             <ol
-              start={2}
-              class="mx-auto grid max-w-xl grid-cols-1 gap-x-6 gap-y-1.5 list-decimal list-inside text-left text-sm text-foreground-muted sm:grid-cols-2"
+              start={5}
+              class="mx-auto grid w-fit grid-cols-1 gap-x-6 gap-y-1.5 list-decimal list-inside text-left text-sm text-foreground-muted sm:w-auto sm:max-w-xl sm:grid-cols-2"
             >
-              <li>{m.home_upcoming_tank_drive()}</li>
               <li>{m.home_upcoming_endofectors()}</li>
               <li>{m.home_upcoming_git()}</li>
               <li>{m.home_upcoming_drivetrains()}</li>
