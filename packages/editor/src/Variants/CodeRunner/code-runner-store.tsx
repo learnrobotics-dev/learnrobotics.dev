@@ -69,7 +69,12 @@ export function useCodeRunner(): CodeRunnerStore {
 
 export type CodeRunnerProviderProps = {
   starter: CodeRunnerStarter;
-  createWorker: () => Worker;
+  /** When present, the store spawns a Java worker on mount and routes
+   * Run/Stop through it. Variants that only need the vfs (e.g. Wire)
+   * omit this prop — `onRun`/`onStop`/`retryDeps` become no-ops and the
+   * `runState`/`bundleState`/`diagnostics` signals stay at their idle
+   * defaults. */
+  createWorker?: () => Worker;
   children: JSX.Element;
 };
 
@@ -184,8 +189,9 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
 
   let worker: Worker | null = null;
 
-  function ensureWorker(): Worker {
+  function ensureWorker(): Worker | null {
     if (worker) return worker;
+    if (!props.createWorker) return null;
     const w = props.createWorker();
     w.addEventListener("message", (event: MessageEvent<RunEvent>) => {
       const msg = event.data;
@@ -232,6 +238,12 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
           setRunState("idle");
           stopElapsedTimer();
           break;
+        case "stopped":
+          // Response to onStop(): inner was terminated; outer kept
+          // byte caches so the next Run is warm. UI returns to idle.
+          setRunState("idle");
+          stopElapsedTimer();
+          break;
       }
     });
     w.addEventListener("error", (event: ErrorEvent) => {
@@ -245,7 +257,8 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
   }
 
   onMount(() => {
-    ensureWorker().postMessage({ type: "prefetch" } satisfies RunRequest);
+    // Worker-less mounts (e.g. Wire variant) skip the prefetch entirely.
+    ensureWorker()?.postMessage({ type: "prefetch" } satisfies RunRequest);
   });
 
   onCleanup(() => {
@@ -268,19 +281,25 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
     setTabBadges({ stdout: 0, compile: 0, deps: 0 });
     if (bundleState() !== "ready") setBundleState("fetching");
     startElapsedTimer();
-    ensureWorker().postMessage({
+    // "Main.java" is the fixed entrypoint for the editor — regardless of
+    // which file the user has in focus, Run always invokes the class in
+    // Main.java. If a lesson ever needs a different main, that's a
+    // different variant (e.g. a test-runner variant).
+    ensureWorker()?.postMessage({
       type: "run",
       files: files(),
-      activeFile: activeFile(),
+      activeFile: "Main.java",
     } satisfies RunRequest);
   }
 
   function onStop() {
-    worker?.terminate();
-    worker = null;
+    // Send the shared-worker `stop` message so the inner (holding the
+    // live ristretto) is terminated while the outer keeps its byte
+    // caches + compiled Modules. Next Run is warm, not cold. (Before
+    // this change we `worker.terminate()`d the outer too, which was a
+    // full reset on every click.)
+    worker?.postMessage({ type: "stop" } satisfies RunRequest);
     setRunState("idle");
-    setBundleState("unknown");
-    setDepsProgress(null);
     stopElapsedTimer();
   }
 
@@ -291,7 +310,7 @@ export function CodeRunnerProvider(props: CodeRunnerProviderProps) {
     }
     setBundleState("unknown");
     setDepsProgress(null);
-    ensureWorker().postMessage({ type: "prefetch" } satisfies RunRequest);
+    ensureWorker()?.postMessage({ type: "prefetch" } satisfies RunRequest);
   }
 
   const store: CodeRunnerStore = {

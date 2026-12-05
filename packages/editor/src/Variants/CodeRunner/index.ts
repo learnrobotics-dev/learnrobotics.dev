@@ -9,4 +9,10 @@ export {
   type BundleState,
   type RunState,
 } from "./code-runner-store";
-export type { Diagnostic, RunEvent, RunRequest, SourceFile } from "./protocol";
+export type {
+  Diagnostic,
+  RunEvent,
+  RunRequest,
+  Timing,
+  TimingPhase,
+} from "./protocol";

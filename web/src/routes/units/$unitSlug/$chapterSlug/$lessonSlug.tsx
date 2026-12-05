@@ -10,7 +10,7 @@ import {
 } from "solid-js";
 import * as v from "valibot";
 import { createMemo, createSignal, onMount } from "solid-js";
-import { isServer } from "solid-js/web";
+import { Dynamic, isServer } from "solid-js/web";
 import {
   markLessonStarted,
   markLessonFinished,
@@ -20,6 +20,11 @@ import {
 import { applyStatuses, buildProgress } from "~/lib/lesson-progress";
 import { useRouter } from "@tanstack/solid-router";
 import { CompletionContext } from "@learnrobotics/content/completion";
+import {
+  LessonLinkContext,
+  type LessonLinkResolver,
+  type LessonId,
+} from "@learnrobotics/content/lesson-link";
 import type { ProjectRecord } from "@learnrobotics/db";
 import {
   LessonArticlePane,
@@ -27,12 +32,13 @@ import {
   ReadingLesson,
   SnippetsPane,
 } from "@learnrobotics/editor";
-import { TabGroup } from "@learnrobotics/editor/panels";
 import {
   CodeRunner,
   CodeRunnerProvider,
 } from "@learnrobotics/editor/variants/code-runner";
 import { QuizLesson } from "@learnrobotics/editor/variants/quiz";
+import { Wire } from "@learnrobotics/editor/variants/wire";
+import { Simulate } from "@learnrobotics/editor/variants/simulate";
 import {
   EventDispatcher,
   decodeEvents,
@@ -192,6 +198,21 @@ function LessonPage() {
       });
   }
 
+  const lessonLinkResolver = (): LessonLinkResolver => ({
+    resolve: (to: LessonId) => {
+      const [u, c, l] = to.split("/");
+      if (!u || !c || !l) return undefined;
+      const h = findLesson(index(), u, c, l);
+      if (!h) return undefined;
+      return {
+        href: localizeHref(`/units/${u}/${c}/${l}`),
+        unitTitle: h.unit.title,
+        chapterTitle: h.chapter.title,
+        lessonTitle: h.lesson.title,
+      };
+    },
+  });
+
   const showMarkdownCopy = useShowMarkdownCopy();
   const markdownUrl = (): string | undefined =>
     showMarkdownCopy()
@@ -203,6 +224,7 @@ function LessonPage() {
   return (
     <div class="grid h-screen grid-rows-[auto_1fr]">
       <TopBar crumbs={crumbs()} />
+      <LessonLinkContext.Provider value={lessonLinkResolver()}>
       <Switch>
         <Match when={!hit()}>
           <main class="overflow-y-auto">
@@ -255,6 +277,7 @@ function LessonPage() {
               }}
             >
               <CodeLessonView
+                variant="code"
                 lesson={hit()!.lesson}
                 lessonSlug={`${params().unitSlug}/${params().chapterSlug}/${params().lessonSlug}`}
                 markdownUrl={markdownUrl()}
@@ -263,6 +286,51 @@ function LessonPage() {
                 onMaybeFinished={fireMarkFinished}
               />
             </ErrorBoundary>
+          </main>
+        </Match>
+        <Match when={hit() && hit()!.lesson.kind === "simulate"}>
+          <main class="min-h-0">
+            <ErrorBoundary
+              fallback={(err, reset) => (
+                <div class="p-8 text-sm">
+                  <div class="font-mono text-diagnostic-error">
+                    Simulate lesson crashed:{" "}
+                    {err instanceof Error ? err.message : String(err)}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={reset}
+                    class="mt-4 rounded border border-background-offset px-3 py-1 text-xs"
+                  >
+                    retry
+                  </button>
+                </div>
+              )}
+            >
+              <CodeLessonView
+                variant="simulate"
+                lesson={hit()!.lesson}
+                lessonSlug={`${params().unitSlug}/${params().chapterSlug}/${params().lessonSlug}`}
+                markdownUrl={markdownUrl()}
+                prev={neighborLink(neighbors().prev)}
+                next={neighborLink(neighbors().next)}
+                onMaybeFinished={fireMarkFinished}
+              />
+            </ErrorBoundary>
+          </main>
+        </Match>
+        <Match when={hit() && hit()!.lesson.kind === "wire"}>
+          <main class="min-h-0">
+            <CompletionContext.Provider
+              value={{ markFinished: fireMarkFinished }}
+            >
+              <WireLessonView
+                lesson={hit()!.lesson}
+                lessonSlug={`${params().unitSlug}/${params().chapterSlug}/${params().lessonSlug}`}
+                prev={neighborLink(neighbors().prev)}
+                next={neighborLink(neighbors().next)}
+              />
+            </CompletionContext.Provider>
           </main>
         </Match>
         <Match when={hit() && hit()!.lesson.kind === "quiz"}>
@@ -290,6 +358,7 @@ function LessonPage() {
           </main>
         </Match>
       </Switch>
+      </LessonLinkContext.Provider>
     </div>
   );
 }
@@ -297,6 +366,10 @@ function LessonPage() {
 type NeighborLink = { href: string; title: string } | undefined;
 
 function CodeLessonView(props: {
+  /** Which workbench variant to mount. `code` is the Java toolchain
+   * surface (CodeRunner); `simulate` is the simulator variant that
+   * reuses CodeRunner's child components through the shared shell. */
+  variant: "code" | "simulate";
   lesson: NonNullable<ReturnType<typeof findLesson>>["lesson"];
   lessonSlug: string;
   markdownUrl: string | undefined;
@@ -355,7 +428,7 @@ function CodeLessonView(props: {
       }
     ).snippets ?? [];
 
-  const articlePane = () => (
+  const articleSlot = () => (
     <LessonArticlePane
       Body={lesson.Body}
       markdownUrl={props.markdownUrl}
@@ -363,32 +436,18 @@ function CodeLessonView(props: {
     />
   );
 
-  const [activeTab, setActiveTab] = createSignal("lesson");
-
-  const articleSlot = () => {
-    if (snippets.length === 0) return articlePane();
-    const items = snippets.map((s, i) => ({
+  const snippetItems = () =>
+    snippets.map((s, i) => ({
       id: `${i}`,
       title: s.title,
       language: s.language ?? "java",
       body: s.body,
     }));
-    return (
-      <TabGroup
-        active={activeTab()}
-        onChange={setActiveTab}
-        tabs={[
-          { id: "lesson", label: "Lesson", content: articlePane() },
-          {
-            id: "snippets",
-            label: "Snippets",
-            badge: items.length,
-            content: <SnippetsPane snippets={items} tabSize={tabSize} />,
-          },
-        ]}
-      />
-    );
-  };
+
+  const snippetsSlot =
+    snippets.length > 0
+      ? () => <SnippetsPane snippets={snippetItems()} tabSize={tabSize} />
+      : undefined;
 
   const toolbarLeft = () => (
     <span class="truncate text-sm font-semibold tracking-tight">
@@ -485,14 +544,15 @@ function CodeLessonView(props: {
               />
             )}
           </Show>
-          <CodeRunner
+          <Dynamic
+            component={props.variant === "simulate" ? Simulate : CodeRunner}
             monacoTheme={monacoThemeName}
             tabSize={tabSize}
             registerThemes={registerThemes}
             dispatcher={dispatcher}
             recording={recordingPayload() ?? undefined}
             articleSlot={articleSlot}
-            articleBare={snippets.length > 0}
+            snippetsSlot={snippetsSlot}
             toolbarLeft={toolbarLeft}
             filesSlot={
               showFileTree && fileTreeOpen()
@@ -544,6 +604,18 @@ function CodeLessonView(props: {
                 />
               </>
             )}
+            capabilities={
+              resolved?.language === "markdown" ? ["output"] : undefined
+            }
+            layoutStorageKey={
+              props.variant === "simulate"
+                ? resolved?.language === "markdown"
+                  ? "workbench:simulate:markdown"
+                  : "workbench:simulate:java"
+                : resolved?.language === "markdown"
+                  ? "workbench:code-runner:markdown"
+                  : "workbench:code-runner:java"
+            }
             labels={{
               article: "Lesson",
               run: m.playground_run(),
@@ -554,6 +626,114 @@ function CodeLessonView(props: {
           />
         </CodeRunnerProvider>
       </CompletionContext.Provider>
+    </Show>
+  );
+}
+
+const BLANK_WIRE_CIRCUIT = JSON.stringify({
+  version: 1,
+  elements: {},
+  cables: {},
+});
+
+function WireLessonView(props: {
+  lesson: NonNullable<ReturnType<typeof findLesson>>["lesson"];
+  lessonSlug: string;
+  prev: NeighborLink;
+  next: NeighborLink;
+}) {
+  const lesson = props.lesson;
+  const starterId = (lesson as { starter?: string }).starter;
+  const resolved = starterId ? resolveStarter(starterId) : null;
+  const bindingKey =
+    (lesson as { project?: string }).project ?? props.lessonSlug;
+
+  // Wire starters may or may not ship their own hardware.json. When a
+  // starter file list exists we trust it; otherwise seed a single
+  // hardware.json with a blank circuit. ProjectPersist picks up either
+  // shape identically because the vfs doesn't care about extensions.
+  const starterSeed = resolved
+    ? { files: resolved.files, activeFile: resolved.activeFile }
+    : {
+        files: { "hardware.json": BLANK_WIRE_CIRCUIT },
+        activeFile: "hardware.json",
+      };
+
+  const articleSlot = () => (
+    <LessonArticlePane
+      Body={lesson.Body}
+      footer={<LessonNav prev={props.prev} next={props.next} />}
+    />
+  );
+
+  const toolbarLeft = () => (
+    <span class="truncate text-sm font-semibold tracking-tight">
+      {lesson.title}
+    </span>
+  );
+
+  const [project, setProject] = createSignal<ProjectRecord | null>(null);
+  const [loading, setLoading] = createSignal(true);
+  onMount(async () => {
+    try {
+      const row = await ensureUserBoundProject({
+        data: {
+          bindingKey,
+          seed: {
+            title: lesson.title,
+            starterId: starterId ?? null,
+            activeFile: starterSeed.activeFile,
+            files: starterSeed.files,
+          },
+        },
+      });
+      setProject(row);
+    } catch {
+      /* fall back to starter without persistence */
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  const [savedAt, setSavedAt] = createSignal<number | null>(null);
+  const [dirtyAt, setDirtyAt] = createSignal<number | null>(null);
+  void savedAt;
+  void dirtyAt;
+
+  return (
+    <Show
+      when={!loading()}
+      fallback={
+        <div class="flex h-full w-full items-center justify-center text-xs text-foreground-muted">
+          Loading lesson…
+        </div>
+      }
+    >
+      <CodeRunnerProvider
+        starter={
+          project()
+            ? { files: project()!.files, activeFile: project()!.activeFile }
+            : starterSeed
+        }
+      >
+        <Show when={project()}>
+          {(row) => (
+            <ProjectPersist
+              starterId={starterId ?? "lesson"}
+              starterTitle={lesson.title}
+              projectId={row().id}
+              bindingKey={bindingKey}
+              onSaved={setSavedAt}
+              onDirty={setDirtyAt}
+            />
+          )}
+        </Show>
+        <Wire
+          articleSlot={articleSlot}
+          toolbarLeft={toolbarLeft}
+          layoutStorageKey="workbench:wire"
+        />
+      </CodeRunnerProvider>
     </Show>
   );
 }

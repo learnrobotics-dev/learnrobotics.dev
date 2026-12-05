@@ -13,6 +13,7 @@ import { registerAllThemes, resolvePaletteId } from "@learnrobotics/themes";
 import { useTabSize, useTheme } from "@learnrobotics/db";
 import { m } from "~/paraglide/messages";
 import { resolveStarter } from "~/lib/starters";
+import { PlaygroundLessonPicker } from "~/components/PlaygroundLessonPicker";
 import {
   StarterPicker,
   ProjectPersist,
@@ -23,6 +24,7 @@ import { getUserProject } from "~/server/projects";
 import { AutosaveIndicator } from "@learnrobotics/ui";
 import { ProjectFilesPanel } from "~/components/ProjectFilesPanel";
 import { EditorActionsMenu } from "~/components/EditorActionsMenu";
+import { zipSync } from "fflate";
 
 const SearchSchema = v.object({
   s: v.optional(v.string()),
@@ -123,7 +125,7 @@ function Playground() {
                   </div>
                 }
               >
-                <Workbench
+                <PlaygroundShell
                   resolved={resolved}
                   initialProjectId={initialProjectId}
                   initialSeed={
@@ -150,7 +152,7 @@ function Playground() {
   );
 }
 
-function Workbench(props: {
+function PlaygroundShell(props: {
   resolved: ReturnType<typeof resolveStarter> & {};
   initialProjectId: string | null;
   initialSeed: SeededStarter;
@@ -236,7 +238,19 @@ function Workbench(props: {
             </>
           )}
           filesSlot={() => <ProjectFilesPanel />}
+          articleSlot={() => (
+            <PlaygroundLessonPicker storageKey="workbench:playground:selected-lesson" />
+          )}
+          capabilities={
+            props.resolved.language === "markdown" ? ["output"] : undefined
+          }
+          layoutStorageKey={
+            props.resolved.language === "markdown"
+              ? "workbench:playground:markdown"
+              : "workbench:playground:java"
+          }
           labels={{
+            article: "Lesson",
             run: m.playground_run(),
             compiling: m.playground_compiling(),
             running: m.playground_running(),
@@ -251,18 +265,24 @@ function Workbench(props: {
 function ExportButton(props: { starterId: string }) {
   const store = useCodeRunner();
   const onExport = () => {
-    const payload = {
-      starterId: props.starterId,
-      activeFile: store.activeFile(),
-      files: store.files(),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
+    const files = store.files();
+    const encoder = new TextEncoder();
+    const zipInput: Record<string, Uint8Array> = {};
+    for (const [path, content] of Object.entries(files)) {
+      const normalized = path.replace(/^\/+/, "");
+      zipInput[`${props.starterId}/${normalized}`] = encoder.encode(content);
+    }
+    const zipped = zipSync(zipInput, { level: 6 });
+    // fflate returns a Uint8Array backed by its own buffer; copy into a fresh
+    // ArrayBuffer so Blob gets an exact-size slice (and TS stops complaining
+    // about ArrayBufferLike vs BlobPart).
+    const bytes = new Uint8Array(zipped.byteLength);
+    bytes.set(zipped);
+    const blob = new Blob([bytes], { type: "application/zip" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${props.starterId}-session.json`;
+    a.download = `${props.starterId}.zip`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -278,3 +298,4 @@ function ExportButton(props: { starterId: string }) {
     </button>
   );
 }
+

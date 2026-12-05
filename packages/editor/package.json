@@ -14,7 +14,9 @@
     "./panels": "./src/Panels/index.ts",
     "./variants/reading": "./src/Variants/Reading/index.ts",
     "./variants/code-runner": "./src/Variants/CodeRunner/index.ts",
-    "./variants/quiz": "./src/Variants/Quiz/index.ts"
+    "./variants/quiz": "./src/Variants/Quiz/index.ts",
+    "./variants/wire": "./src/Variants/Wire/index.ts",
+    "./variants/simulate": "./src/Variants/Simulate/index.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -24,9 +26,12 @@
   "dependencies": {
     "@learnrobotics/content": "workspace:*",
     "@learnrobotics/events": "workspace:*",
+    "@learnrobotics/execution": "workspace:*",
+    "@learnrobotics/hardware": "workspace:*",
     "@learnrobotics/ui": "workspace:*",
     "@learnrobotics/vfs": "workspace:*",
     "@learnrobotics/vfs-solid": "workspace:*",
+    "@learnrobotics/workbench": "workspace:*",
     "@monaco-editor/loader": "^1.7.0",
     "marked": "^18.2.1",
     "monaco-editor": "^0.57.0",
