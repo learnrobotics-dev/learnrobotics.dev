@@ -10,9 +10,13 @@
     "./placement": "./lib/placement.ts",
     "./index-builder": "./lib/index-builder.ts",
     "./components/MarkCompletion": "./lib/components/MarkCompletion/MarkCompletion.tsx",
-    "./completion": "./lib/completion.ts"
+    "./components/LessonLink": "./lib/components/LessonLink/LessonLink.tsx",
+    "./completion": "./lib/completion.ts",
+    "./lesson-link": "./lib/lesson-link.ts",
+    "./lesson-ids": "./lib/lesson-ids.generated.ts"
   },
   "scripts": {
+    "codegen": "node scripts/gen-lesson-ids.mjs",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {

@@ -21,7 +21,7 @@ export const bulletedList = defineSnippet({
 export const link = defineSnippet({
   title: "Link",
   language: "markdown",
-  body: ["[link text](https://learnrobotics.dev)"],
+  body: ["[link text](https://week0.dev)"],
 });
 
 export const codeBlock = defineSnippet({

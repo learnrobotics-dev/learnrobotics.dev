@@ -1,0 +1,15 @@
+{
+  "source": "FIRST Inspires 2026 Usage Reporting Data",
+  "year": "2026",
+  "url": "https://www.firstinspires.org/community-blog/2026-usage-reporting-data",
+  "total": 3655,
+  "data": [
+    { "response": "Java", "count": 3398, "pct": 93.0 },
+    { "response": "Python", "count": 113, "pct": 3.1 },
+    { "response": "C++", "count": 111, "pct": 3.0 },
+    { "response": "LabVIEW", "count": 16, "pct": 0.4 },
+    { "response": "Kotlin", "count": 13, "pct": 0.4 },
+    { "response": "Rust", "count": 2, "pct": 0.1 },
+    { "response": "Unknown", "count": 2, "pct": 0.1 }
+  ]
+}
