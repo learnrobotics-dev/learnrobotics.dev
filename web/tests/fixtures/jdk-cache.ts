@@ -10,6 +10,9 @@ import teavmSdkUrl from "@learnrobotics/teavm-compiler/compile-classlib-teavm.bi
 import coreUrl from "@learnrobotics/runtime/runtime.core.wasm?url";
 import core2Url from "@learnrobotics/runtime/runtime.core2.wasm?url";
 import core3Url from "@learnrobotics/runtime/runtime.core3.wasm?url";
+import { CORES } from "@learnrobotics/runtime/cores.js";
+
+export const CORE_NAMES = CORES;
 
 import { JDK_PIN } from "@learnrobotics/bundling/pins";
 import { BUNDLES } from "~/lib/bundles/manifest";

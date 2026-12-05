@@ -4,11 +4,13 @@
 // preopens: { [mountPath]: tree } } })` so each shim instance owns an
 // isolated filesystem with no module-level state to collide on.
 
+import type { FsNode } from "@learnrobotics/execution";
 import type { TarFile } from "~/lib/bundles/tar";
 
-type FileData = { source: Uint8Array };
-type DirData = { dir: Record<string, FileData | DirData> };
-export type FsNode = FileData | DirData;
+export type { FsNode };
+
+type FileData = Extract<FsNode, { source: Uint8Array }>;
+type DirData = Extract<FsNode, { dir: Record<string, FsNode> }>;
 
 function emptyDir(): DirData {
   return { dir: {} };

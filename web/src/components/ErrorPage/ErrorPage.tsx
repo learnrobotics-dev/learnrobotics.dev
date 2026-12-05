@@ -18,7 +18,7 @@ export function ErrorPage(props: ErrorPageProps): JSX.Element {
       <a
         href={localizeHref("/")}
         class="block w-72 max-w-full mb-10 text-inherit"
-        aria-label="Learn Robotics home"
+        aria-label="week0.dev home"
       >
         <Logo />
       </a>

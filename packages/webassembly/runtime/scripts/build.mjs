@@ -21,7 +21,20 @@ mkdirSync(dist, { recursive: true });
 const { files } = await transpileBytes(readFileSync(wasmPath), {
   name: "runtime",
   instantiation: "async",
-  asyncMode: "sync",
+  // JSPI (JavaScript Promise Integration) — lets our sync-looking wasm
+  // imports actually await host Promises. Required for Thread.sleep,
+  // Object.wait(timeout), and any blocking WASI I/O; without it host
+  // promises are discarded and the guest returns immediately.
+  // Supported in Chrome 137+ and current Firefox.
+  asyncMode: "jspi",
+  // `asyncWasiImports: true` enables jco's bundled list, which covers
+  // the critical `wasi:io/poll#[method]pollable.block` import that
+  // Rust's std::thread::sleep lands on via subscribe-duration.
+  asyncWasiImports: true,
+  // Our one export that internally invokes a blocking import. jco
+  // threads the suspension up through here so the JS caller sees a
+  // single Promise it can await.
+  asyncExports: ["run"],
   wasiShim: true,
   nodejsCompat: false,
   base64Cutoff: 0,
@@ -34,4 +47,24 @@ for (const [name, bytes] of Object.entries(files)) {
   writeFileSync(out, bytes);
 }
 
-console.log(`Transpiled runtime component to ${dist}`);
+// Emit a manifest of the core wasm module names so consumers don't have
+// to hard-code `runtime.core.wasm` / `runtime.core2.wasm` / ... — jco may
+// change the count on dep bumps and we want a loud build error, not a
+// silent `unknown core module` at instantiate time. Shipped as both a
+// .js (frozen array default export) and .d.ts so plain TS consumers
+// pick it up without `resolveJsonModule`.
+const coreNames = Object.keys(files)
+  .filter((name) => /^runtime\.core\d*\.wasm$/.test(name))
+  .sort();
+if (coreNames.length === 0) {
+  throw new Error("transpile emitted no runtime.core*.wasm — build is broken");
+}
+writeFileSync(
+  join(dist, "cores.js"),
+  `export const CORES = Object.freeze(${JSON.stringify(coreNames)});\nexport default CORES;\n`,
+);
+writeFileSync(
+  join(dist, "cores.d.ts"),
+  `export declare const CORES: readonly string[];\nexport default CORES;\n`,
+);
+console.log(`Transpiled runtime component to ${dist} (${coreNames.length} cores: ${coreNames.join(", ")})`);

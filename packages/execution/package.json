@@ -1,0 +1,27 @@
+{
+  "name": "@learnrobotics/execution",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./bench": "./src/bench/index.ts",
+    "./worker": "./src/worker.ts",
+    "./spawn-inner": "./src/spawn-inner.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bytecodealliance/preview2-shim": "^0.31.1",
+    "@learnrobotics/runtime": "workspace:*",
+    "@learnrobotics/teavm-compiler": "workspace:*",
+    "@learnrobotics/vfs": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

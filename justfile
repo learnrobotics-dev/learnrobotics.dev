@@ -1,10 +1,15 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Install JS deps and build the compiler. Run this once before `just dev`.
-default: install build
+default: install codegen build
 
 install:
     pnpm install
+
+# Regenerate derived content/* sources (lesson id union, etc). Cheap;
+# re-run whenever a lesson folder is added or renamed.
+codegen:
+    pnpm --filter @learnrobotics/content codegen
 
 # Rust tests. `runtime`'s component glue can't be instantiated by the default
 # test harness (its WIT `host::log` import is unsatisfied), so tests live in
@@ -21,6 +26,21 @@ test:
 # JDK_BUNDLE_URL=<direct url> when the deploy is stale or unreachable.
 test-pipeline:
     pnpm --filter learnrobotics-web test:pipeline
+
+# Full compile-and-run bench across workloads (hello / loops / classloader),
+# cold + warm, prints a markdown timing table. Runs in the same browser mode
+# as test-pipeline so numbers match what the production worker sees.
+# To get a wasm sampling profile, run headful and attach Firefox DevTools:
+#   pnpm --filter learnrobotics-web test:bench --browser.headless=false
+bench-pipeline:
+    pnpm --filter learnrobotics-web test:bench
+
+# Standalone Vite dev app at packages/execution/dev — plain textarea +
+# Run button + per-phase timings. For wasm profiling in Firefox: open
+# http://localhost:5174, DevTools → Performance → record → click Run.
+# Requires web/.cache/bundles/jdk-*.tar.gz (seed via `just test-pipeline`).
+profile:
+    pnpm --filter @learnrobotics/execution-dev dev
 
 # All bundle pipeline steps are subcommands of the `bundling` CLI
 # (packages/bundling). Pins live in packages/bundling/src/pins.ts;
@@ -63,7 +83,7 @@ build:
     pnpm --filter @learnrobotics/runtime build
 
 # Run the web dev server (SSR on workerd via vite).
-dev:
+dev: codegen
     pnpm --filter learnrobotics-web dev
 
 # Run Storybook for the web app.

@@ -4,9 +4,14 @@
   "private": true,
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "types"
   ],
   "exports": {
+    "./compiler.wasm-runtime.js": {
+      "types": "./types/compiler.wasm-runtime.d.ts",
+      "default": "./dist/compiler.wasm-runtime.js"
+    },
     "./*": "./dist/*"
   },
   "scripts": {

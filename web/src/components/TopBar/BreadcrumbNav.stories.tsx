@@ -71,7 +71,7 @@ function unit(
   };
 }
 
-const unit1 = unit(1, "intro-to-learnrobotics", "Intro", [
+const unit1 = unit(1, "intro-to-week0", "Intro", [
   chapter(1, "orientation", "Orientation", [
     lesson(1, "editor-tour", "Editor Tour", "done"),
     lesson(2, "why-java", "Why Java?", "done"),

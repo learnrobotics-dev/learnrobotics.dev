@@ -9,15 +9,27 @@ import teavmSdkUrl from "@learnrobotics/teavm-compiler/compile-classlib-teavm.bi
 import coreUrl from "@learnrobotics/runtime/runtime.core.wasm?url";
 import core2Url from "@learnrobotics/runtime/runtime.core2.wasm?url";
 import core3Url from "@learnrobotics/runtime/runtime.core3.wasm?url";
+import { CORES as coresManifest } from "@learnrobotics/runtime/cores.js";
 
 import { ensureBundle } from "~/lib/bundles";
-import type { Providers } from "~/lib/pipeline";
+import type { Providers } from "@learnrobotics/execution";
 
 const coreUrls: Record<string, string> = {
   "runtime.core.wasm": coreUrl,
   "runtime.core2.wasm": core2Url,
   "runtime.core3.wasm": core3Url,
 };
+
+// Build-time cross-check: if jco starts emitting a 4th core, the
+// manifest will include it and the Vite `?url` table above will miss
+// it. We catch that here at module load, not at instantiate time.
+for (const name of coresManifest as readonly string[]) {
+  if (!(name in coreUrls)) {
+    throw new Error(
+      `@learnrobotics/runtime emits "${name}" but web/src/lib/providers.ts has no ?url import for it — add one.`,
+    );
+  }
+}
 
 export type BrowserProviderOptions = {
   onDepsProgress?: (received: number, total: number | null) => void;
@@ -29,6 +41,7 @@ export function createBrowserProviders(
   return {
     teavmWasm: () => fetch(teavmWasmUrl).then((r) => r.arrayBuffer()),
     teavmSdk: () => fetch(teavmSdkUrl).then((r) => r.arrayBuffer()),
+    ristrettoCoreNames: coresManifest as readonly string[],
     ristrettoCore: async (name) => {
       const url = coreUrls[name];
       if (!url) throw new Error(`unknown core module: ${name}`);

@@ -3,10 +3,11 @@
 //! `parse` helpers remain independently testable.
 
 use std::io::{self, Write};
-use std::sync::Once;
+use std::sync::{Arc, Once};
 
 use ristretto_classloader::{ClassPath, ClassPathEntry, Memory};
 use ristretto_vm::{Compiler, ConfigurationBuilder, VM};
+use tokio::sync::Mutex;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::prelude::*;
@@ -117,6 +118,12 @@ async fn run_classes_async(
         .java_home(std::path::PathBuf::from(java_home))
         .class_path(ClassPath::new(entries))
         .main_class(main_class)
+        // Pure interpreter, no JIT. For short-lived browser programs
+        // the JIT's compile cost dominates any throughput win; matches
+        // what ristretto's own playground ships with.
+        .interpreted(true)
+        .stdout(Arc::new(Mutex::new(HostStdout)))
+        .stderr(Arc::new(Mutex::new(HostStderr)))
         .build()
         .map_err(|e| e.to_string())?;
     tracing::info!(
@@ -145,8 +152,14 @@ static LOG_INIT: Once = Once::new();
 
 fn init_logging() {
     LOG_INIT.call_once(|| {
+        // Default to `warn` so ristretto's hot-path `debug!()` calls
+        // (call_site_cache, jit, etc — ~70 sites, many per-method)
+        // don't cross the host boundary on every invocation. Each
+        // debug! here means a JSON encode + `host::log` call back into
+        // JS, which dominates runtime for short programs. Override via
+        // RUST_LOG if you need the detail.
         let filter = EnvFilter::try_from_default_env()
-            .unwrap_or_else(|_| EnvFilter::new("info,ristretto_vm=debug"));
+            .unwrap_or_else(|_| EnvFilter::new("warn"));
         let fmt_layer = tracing_subscriber::fmt::layer()
             .json()
             .with_writer(HostMakeWriter)
@@ -187,5 +200,42 @@ impl Drop for HostWriter {
         }
         let text = String::from_utf8_lossy(&self.0);
         host::log(text.trim_end_matches('\n'));
+    }
+}
+
+// -- stdout / stderr bridges ------------------------------------------
+//
+// Ristretto's `java/io/FileOutputStream.writeBytes` intrinsic routes
+// writes to `vm.stdout()` / `vm.stderr()` when the file descriptor is
+// 1 or 2 — which lets us skip the full wasi:cli/stdout path (WASI
+// fd_write → preview2-shim → per-line JS buffering → postMessage per
+// line). Each write becomes a single `host::stdout(str)` call with the
+// chunk the Java PrintStream already assembled, so N println's cost N
+// host-boundary calls instead of ~N * 3.
+
+struct HostStdout;
+
+impl Write for HostStdout {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        // Each writeBytes call carries a fully-encoded PrintStream chunk,
+        // so from_utf8_lossy is exact in practice. We pass whatever
+        // ristretto hands us; line splitting + styling is a JS concern.
+        host::stdout(&String::from_utf8_lossy(bytes));
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+struct HostStderr;
+
+impl Write for HostStderr {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        host::stderr(&String::from_utf8_lossy(bytes));
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
     }
 }

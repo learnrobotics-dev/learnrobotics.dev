@@ -16,7 +16,7 @@ const ROUTES: Array<{ label: string; url: string }> = [
   },
   {
     label: "code lesson",
-    url: "/en/units/intro-to-learnrobotics/orientation/editor-tour",
+    url: "/en/units/intro-to-week0/orientation/editor-tour",
   },
 ];
 

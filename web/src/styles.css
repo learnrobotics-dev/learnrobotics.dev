@@ -3,6 +3,7 @@
 @source "../../packages/editor/src/**/*.{ts,tsx}";
 @source "../../packages/ui/src/**/*.{ts,tsx}";
 @source "../../packages/themes/src/**/*.{ts,tsx}";
+@source "../../packages/workbench/src/**/*.{ts,tsx}";
 @source "../../content/**/*.{ts,tsx,mdx}";
 
 @custom-variant dark (&:where(.dark, .dark *));

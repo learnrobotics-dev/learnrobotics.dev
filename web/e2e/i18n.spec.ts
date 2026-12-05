@@ -9,7 +9,7 @@ test("english landing renders english strings", async ({ page }) => {
   await page.goto("/en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
-    page.getByRole("heading", { name: "Learn Robotics" }),
+    page.getByRole("heading", { name: "week0.dev" }),
   ).toBeVisible();
   await expect(page.getByText("Courses")).toBeVisible();
   await expect(

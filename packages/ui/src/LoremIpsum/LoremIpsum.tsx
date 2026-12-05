@@ -11,5 +11,16 @@ export function LoremIpsum(props: { paragraphs?: number }) {
   const count = () =>
     props.paragraphs ? Math.min(props.paragraphs, min_count) : min_count;
 
-  return <For each={PARAGRAPHS.slice(0, count())}>{(p) => <p>{p}</p>}</For>;
+  return (
+    <>
+      <p>
+        This content has yet to be filled out. For the time being, we will use{" "}
+        <a href="https://www.lipsum.com/" target="_blank" rel="noopener noreferrer">
+          Lorem Ipsum
+        </a>
+        .
+      </p>
+      <For each={PARAGRAPHS.slice(0, count())}>{(p) => <p>{p}</p>}</For>
+    </>
+  );
 }

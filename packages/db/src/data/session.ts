@@ -9,7 +9,7 @@ import { account, userConfig } from "../schema";
 const log = logger.child({ scope: "session" });
 
 export type Theme = "light" | "dark";
-export type ThemeKind = "light" | "dark";
+export type ThemeKind = "light" | "dark" | "system";
 
 export type SessionSummary = {
   userId: string;
@@ -17,10 +17,10 @@ export type SessionSummary = {
   image: string | null;
   isAnonymous: boolean;
   isAdmin: boolean;
-  /** Active mode. NULL = follow system `prefers-color-scheme`. The
-   *  active palette is derived: themeKind === "light" → favoriteLightTheme;
-   *  themeKind === "dark" → favoriteDarkTheme; NULL → favorite for the
-   *  system-reported kind. */
+  /** Active mode. NULL = never set → default to dark. "system" = follow
+   *  `prefers-color-scheme`. The active palette is derived:
+   *  "light" → favoriteLightTheme; "dark" (or NULL) → favoriteDarkTheme;
+   *  "system" → favorite for the system-reported kind. */
   themeKind: ThemeKind | null;
   systemPrompt: string | null;
   codeSystemPrompt: string | null;
@@ -120,7 +120,9 @@ export async function summarizeSession(
     .where(eq(userConfig.userId, user.id));
   const row = rows[0];
   const themeKind: ThemeKind | null =
-    row?.themeKind === "light" || row?.themeKind === "dark"
+    row?.themeKind === "light" ||
+    row?.themeKind === "dark" ||
+    row?.themeKind === "system"
       ? row.themeKind
       : null;
   const systemPrompt = row?.systemPrompt ?? null;

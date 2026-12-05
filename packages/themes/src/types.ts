@@ -128,7 +128,7 @@ export type ThemeMeta = {
   name: string;
   /** One-line tagline shown in the picker, above the code preview.
    *  Freeform — authors describe the theme ("Made by GitHub", "The
-   *  default theme for Learn Robotics", etc.). Optional; swatches hide
+   *  default theme for week0.dev", etc.). Optional; swatches hide
    *  the slot when absent. */
   description?: string;
   kind: ThemeKind;

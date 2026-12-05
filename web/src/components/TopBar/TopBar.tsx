@@ -89,7 +89,7 @@ export function TopBar(props: { crumbs?: BreadcrumbCrumbs } = {}) {
         </div>
         <div class="flex items-center gap-2.5">
           <a
-            href="https://github.com/learnrobotics-dev/learnrobotics.dev"
+            href="https://github.com/week0-dev/week0.dev"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="View source on GitHub"

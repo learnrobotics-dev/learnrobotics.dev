@@ -30,12 +30,12 @@ export function BreadcrumbNav(props: { crumbs: BreadcrumbCrumbs }) {
   const modal = useModal();
 
   const openPanel = () => {
-    modal.open(
+    modal.toggle(
       () => <BreadcrumbPanel crumbs={props.crumbs} onNavigate={modal.close} />,
       {
-        variant: "panel",
-        size: "xl",
-        anchor: "top-end",
+        variant: "modal",
+        size: "full",
+        anchor: "center",
       },
     );
   };
@@ -69,11 +69,8 @@ export function BreadcrumbPanel(props: {
   );
 
   return (
-    <div class="grid grid-cols-1 sm:grid-cols-2">
-      <Column
-        title="Unit"
-        class="max-h-[50vh] border-b border-background-offset/60 sm:border-r"
-      >
+    <div class="grid h-[80vh] grid-cols-3 grid-rows-1">
+      <Column title="Unit" class="border-r border-background-offset/60">
         <For each={props.crumbs.index.units}>
           {(unit) => (
             <ColumnRow
@@ -89,10 +86,7 @@ export function BreadcrumbPanel(props: {
           )}
         </For>
       </Column>
-      <Column
-        title="Chapter"
-        class="max-h-[50vh] border-b border-background-offset/60"
-      >
+      <Column title="Chapter" class="border-r border-background-offset/60">
         <For each={activeUnit().chapters}>
           {(chapter) => (
             <ColumnRow
@@ -108,7 +102,7 @@ export function BreadcrumbPanel(props: {
           )}
         </For>
       </Column>
-      <Column title="Lesson" class="max-h-[50vh] sm:col-span-2">
+      <Column title="Lesson">
         <For each={activeChapter().lessons}>
           {(lesson) => (
             <ColumnRow
@@ -175,13 +169,16 @@ function ColumnRow(props: {
       ? "bg-background-offset/70"
       : "hover:bg-background-offset/40";
 
-  // When this row becomes the selected one in its column, scroll it into
-  // view — covers both the initial panel open and column pivots triggered
-  // by clicks in the column to the left.
+  // When this row becomes the selected one in its column, center it within
+  // the column's scroll viewport. Done manually (rather than scrollIntoView)
+  // so it only touches the column's own scroll container and can't nudge
+  // the surrounding modal/page.
   createEffect(() => {
-    if (props.selected && rowRef) {
-      rowRef.scrollIntoView({ block: "nearest" });
-    }
+    if (!props.selected || !rowRef) return;
+    const viewport = rowRef.parentElement;
+    if (!viewport) return;
+    viewport.scrollTop =
+      rowRef.offsetTop - viewport.clientHeight / 2 + rowRef.clientHeight / 2;
   });
 
   const inner = (

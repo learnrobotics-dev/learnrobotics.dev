@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/solid-router";
 import { getContentIndex } from "~/lib/content";
 import { getLocale } from "~/paraglide/runtime";
 
-const SITE_TITLE = "learnrobotics.dev";
+const SITE_TITLE = "week0.dev";
 const SITE_SUMMARY =
   "Learn FIRST robotics programming in the browser. Hand-written lessons covering Java fundamentals, tank drive, swerve, end effectors, and controls theory.";
 

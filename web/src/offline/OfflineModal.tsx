@@ -94,12 +94,19 @@ export function OfflineModal(props: { open: boolean; onClose: () => void }) {
           role="dialog"
           aria-modal="true"
           aria-label="Offline access"
-          class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center"
+          class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:items-center"
+          style={{ "background-color": "rgba(0, 0, 0, 0.6)" }}
           onClick={(e) => {
             if (e.target === e.currentTarget) props.onClose();
           }}
         >
-          <div class="relative w-full max-w-2xl rounded-lg border border-background-offset bg-background shadow-2xl">
+          <div
+            class="relative w-full max-w-2xl rounded-lg border border-background-offset bg-background"
+            style={{
+              "box-shadow":
+                "0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 10px 20px -5px rgba(0, 0, 0, 0.4)",
+            }}
+          >
             <div class="flex items-center justify-between border-b border-background-offset px-5 py-3">
               <h2 class="text-sm font-semibold tracking-tight">
                 Offline access
@@ -145,9 +152,9 @@ export function OfflineModal(props: { open: boolean; onClose: () => void }) {
                   <AiOutlineMobile /> Add to homescreen
                 </h3>
                 <p class="mt-2 text-sm text-foreground-muted">
-                  Install Learn Robotics as a Progressive Web App for a one-tap
-                  launcher icon. Does <span class="italic">not</span> force a
-                  lessons download.{" "}
+                  Install week0.dev as a Progressive Web App for a one-tap
+                  launcher icon. Make sure to download any lessons you want to
+                  take without internet.{" "}
                   <a
                     href="https://web.dev/progressive-web-apps/"
                     target="_blank"

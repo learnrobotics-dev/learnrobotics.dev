@@ -28,7 +28,7 @@ function FakeTopBar() {
       class="flex items-center justify-between border-b border-background-offset bg-background px-4 py-3"
       style={{ height: "3.5rem" }}
     >
-      <div class="font-mono text-sm">learnrobotics.dev</div>
+      <div class="font-mono text-sm">week0.dev</div>
       <div class="text-xs text-foreground-subtle">fake top bar</div>
     </div>
   );

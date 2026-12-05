@@ -18,7 +18,7 @@ import { join, resolve } from "node:path";
 import { pkgRoot } from "../paths.ts";
 import { R2_BUCKET, RUNTIME_BUNDLES, runtimeBundleKey } from "../catalog.ts";
 
-const PREVIEW_HOST = "https://preview.learnrobotics.dev";
+const PREVIEW_HOST = "https://preview.week0.dev";
 
 function webRoot(): string {
   // packages/bundling → repo-root/web

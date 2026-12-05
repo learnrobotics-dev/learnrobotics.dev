@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./environment": "./src/environment.ts"
+    "./environment": "./src/environment.ts",
+    "./browser-support": "./src/browser-support.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
