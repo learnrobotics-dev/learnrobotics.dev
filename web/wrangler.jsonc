@@ -57,7 +57,7 @@
         "crons": ["*/5 * * * *"]
       },
       "vars": {
-        "DEPLOYMENT_URL": "https://preview.learnrobotics.dev",
+        "DEPLOYMENT_URL": "https://preview.week0.dev",
         "ENVIRONMENT": "preview",
         "ADMIN_GITHUB_USER_ID": "64097683",
         "R2_ACCOUNT_ID": "1de9d7646d10b16be16d4afc4ac9a19b"
@@ -85,7 +85,7 @@
         "crons": ["0 3 * * 0"]
       },
       "vars": {
-        "DEPLOYMENT_URL": "https://learnrobotics.dev",
+        "DEPLOYMENT_URL": "https://week0.dev",
         "ENVIRONMENT": "production",
         "ADMIN_GITHUB_USER_ID": "64097683",
         "R2_ACCOUNT_ID": "1de9d7646d10b16be16d4afc4ac9a19b"

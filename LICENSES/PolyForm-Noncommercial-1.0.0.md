@@ -1,4 +1,4 @@
-Required Notice: Copyright (c) 2026 Kennan Hunter (https://learnrobotics.dev)
+Required Notice: Copyright (c) 2026 Kennan Hunter (https://week0.dev)
 
 # PolyForm Noncommercial License 1.0.0
 
@@ -37,7 +37,7 @@ URL for them above, as well as copies of any plain-text lines
 beginning with `Required Notice:` that the licensor provided
 with the software. For example:
 
-> Required Notice: Copyright (c) 2026 Kennan Hunter (https://learnrobotics.dev)
+> Required Notice: Copyright (c) 2026 Kennan Hunter (https://week0.dev)
 
 ## Changes and New Works License
 

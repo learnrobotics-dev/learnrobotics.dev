@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" font-size="80"><style>:root{color:#121212;}@media (prefers-color-scheme: dark){:root{color:#fffbfc;}}</style>
-  <text x="128" y="152" text-anchor="middle" xml:space="preserve"><tspan fill="#0066b3">l</tspan><tspan fill="#ed1c24">r</tspan><tspan fill="currentColor">.d</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" font-family="'Fira Code', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" font-size="184"><style>:root{color:#121212;}@media (prefers-color-scheme: dark){:root{color:#cccccc;}}</style>
+  <text x="128" y="204" text-anchor="middle" xml:space="preserve"><tspan fill="#0066b3">w</tspan><tspan fill="#ed1c24">0</tspan></text>
 </svg>

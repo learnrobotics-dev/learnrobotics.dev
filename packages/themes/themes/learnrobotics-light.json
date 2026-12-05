@@ -1,6 +1,6 @@
 {
-  "name": "Learn Robotics Light",
-  "description": "The default light theme — tuned for Learn Robotics' chrome.",
+  "name": "week0.dev Light",
+  "description": "The default light theme — tuned for week0.dev's chrome.",
   "kind": "light",
   "monacoBase": "vs",
   "source": "owner",

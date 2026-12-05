@@ -1,6 +1,6 @@
 {
-  "name": "Learn Robotics Dark",
-  "description": "The default dark theme — tuned for Learn Robotics' chrome.",
+  "name": "week0.dev Dark",
+  "description": "The default dark theme — tuned for week0.dev's chrome.",
   "kind": "dark",
   "monacoBase": "vs-dark",
   "source": "owner",
