@@ -11,9 +11,10 @@ import type { SessionSummary, Theme, ThemeKind } from "../data/session";
 
 type UserDataCtx = {
   session: () => SessionSummary;
-  /** Resolved light/dark — stored themeKind if set, otherwise system. */
+  /** Resolved light/dark. "light"/"dark" stored → that value; "system"
+   *  → matchMedia; NULL (never set) → dark (the default). */
   effectiveTheme: () => Theme;
-  /** Stored themeKind. NULL = user is in system-tracking mode. */
+  /** Stored themeKind. NULL = never set → treated as dark by consumers. */
   themeKind: () => ThemeKind | null;
   favoriteLight: () => string | null;
   favoriteDark: () => string | null;
@@ -48,8 +49,11 @@ export function UserDataProvider(props: {
   const effectiveTheme = (): Theme => {
     const stored = themeKind();
     if (stored === "light" || stored === "dark") return stored;
-    if (isServer) return "light";
-    return systemTheme();
+    if (stored === "system") {
+      if (isServer) return "light";
+      return systemTheme();
+    }
+    return "dark";
   };
 
   const favoriteLight = (): string | null => {

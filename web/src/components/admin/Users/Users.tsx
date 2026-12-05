@@ -449,7 +449,7 @@ function UserDetails(props: { userId: string }) {
                         Config
                       </div>
                     </Show>
-                    <KV k="Theme mode" v={c().themeKind ?? "system"} />
+                    <KV k="Theme mode" v={c().themeKind ?? "dark (default)"} />
                     <KV k="Favorite light" v={c().favoriteLightTheme ?? "—"} />
                     <KV k="Favorite dark" v={c().favoriteDarkTheme ?? "—"} />
                     <KV

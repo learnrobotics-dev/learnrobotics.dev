@@ -10,7 +10,7 @@ test("language usage chart renders both tabs with Java highlighted", async ({
   });
 
   await page.goto(
-    "http://localhost:5173/en/units/intro-to-learnrobotics/orientation/why-java",
+    "http://localhost:5173/en/units/intro-to-week0/orientation/why-java",
     { waitUntil: "networkidle" },
   );
 

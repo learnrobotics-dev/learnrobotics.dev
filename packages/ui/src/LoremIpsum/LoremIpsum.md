@@ -1,7 +1,5 @@
 <!-- cspell:disable -->
 
-This content has yet to be filled out. For the time being, we will use [Lorem Ipsum](https://www.lipsum.com/)
-
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce dignissim posuere leo eget interdum. Fusce augue metus, fermentum congue nunc eu, aliquam tristique turpis. Aenean et condimentum quam, vestibulum blandit urna. Quisque consectetur enim eu tempus maximus. Sed non ex facilisis, laoreet turpis ut, cursus tortor. Cras mollis eleifend posuere. Nam non dui nunc. Maecenas imperdiet tellus neque, a suscipit sem vulputate at. Cras eu tellus non nisi luctus ultricies.
 
 Ut ultricies massa felis, vel dapibus odio pellentesque vel. Proin facilisis porttitor erat. Aliquam turpis metus, auctor id accumsan finibus, finibus sed eros. Integer eget lacus non ante dictum ornare sit amet vitae tortor. Aenean et urna eget metus dignissim interdum a ac dui. Vivamus at vehicula eros. Phasellus vestibulum pharetra quam, congue facilisis orci. Proin ut dui ut mi posuere condimentum sed sit amet lorem. In vehicula elit mi, sed lacinia magna consequat ut. Vestibulum tempor lorem at venenatis vulputate. Nulla in purus a magna placerat aliquam.

@@ -67,8 +67,8 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
       },
       manifest: {
-        name: "Learn Robotics",
-        short_name: "LearnRobotics",
+        name: "week0.dev",
+        short_name: "week0.dev",
         description: "Learn robotics in the browser.",
         theme_color: "#121212",
         background_color: "#fffbfc",
@@ -98,7 +98,17 @@ export default defineConfig({
     format: "es",
   },
   optimizeDeps: {
-    exclude: ["solid-icons", "solid-icons/md", "solid-icons/ai"],
+    // libavoid-js ships a WASM file next to its JS and resolves it via
+    // `new URL("./libavoid.wasm", import.meta.url)`. Pre-bundling moves
+    // the JS into sb-vite/deps/ (or .vite/deps/) but doesn't copy the
+    // WASM, so the runtime fetch 404s. Serving the package as-is keeps
+    // import.meta.url anchored to node_modules where the WASM lives.
+    exclude: [
+      "solid-icons",
+      "solid-icons/md",
+      "solid-icons/ai",
+      "libavoid-js",
+    ],
   },
   ssr: {
     noExternal: [
@@ -108,6 +118,7 @@ export default defineConfig({
       "@learnrobotics/events",
       "@learnrobotics/ui",
       "@learnrobotics/vfs",
+      "@learnrobotics/workbench",
     ],
   },
   environments: {

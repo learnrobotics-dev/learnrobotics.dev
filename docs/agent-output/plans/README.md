@@ -72,7 +72,7 @@ enough to warrant one.
 | --- | ------------------------------------------------------------------- | ------------------------------------------------------ | ------- | --------------------------- |
 | 0   | VS Code reference submodule                                         | (landed inline — see §Reference above)                 | done    | —                           |
 | 1   | `@learnrobotics/themes` (consolidate palette + selection + builder) | [`01-theme.md`](./01-theme.md)                         | done    | 0                           |
-| 2   | `@learnrobotics/workbench` (paneling primitives)                    | [`02-workbench.md`](./02-workbench.md)                 | planned | 1                           |
+| 2   | `@learnrobotics/workbench` (paneling primitives)                    | [`02-workbench.md`](./02-workbench.md)                 | done    | 1                           |
 | 3   | `@learnrobotics/keybindings` (registry + resolver + rebind UI)      | [`03-keybindings.md`](./03-keybindings.md)             | planned | 0                           |
 | 4   | `@learnrobotics/command-palette` (overlay + quick open)             | [`04-command-palette.md`](./04-command-palette.md)     | planned | 0, 1, 3                     |
 | 5   | Output / problems panel                                             | [`05-output-panel.md`](./05-output-panel.md)           | planned | 1, 2                        |

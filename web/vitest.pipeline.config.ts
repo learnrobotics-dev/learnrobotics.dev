@@ -9,7 +9,7 @@
 // at `/__fixtures__/jdk.tar.gz` — same shape as the real
 // /api/bundles/jdk/:pin endpoint (plain GET returning a gzipped tar),
 // but sourced locally so the test doesn't need network or
-// preview.learnrobotics.dev. Run `pnpm --filter learnrobotics-web
+// preview.week0.dev. Run `pnpm --filter learnrobotics-web
 // test:pipeline` once online to populate web/.cache/bundles/.
 
 import { defineConfig, type Plugin } from "vitest/config";
@@ -60,7 +60,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["tests/pipeline.test.ts"],
+    include: ["tests/pipeline.test.ts", "tests/session-reuse.test.ts"],
     testTimeout: 120_000,
     hookTimeout: 120_000,
     browser: {

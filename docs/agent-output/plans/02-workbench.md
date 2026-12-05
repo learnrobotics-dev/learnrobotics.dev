@@ -1,6 +1,6 @@
 # Phase 2 — `@learnrobotics/workbench` (paneling primitives)
 
-**Status:** planned
+**Status:** done (2026-12-04)
 **Depends on:** phase 1 (`@learnrobotics/theme`)
 
 ## Context

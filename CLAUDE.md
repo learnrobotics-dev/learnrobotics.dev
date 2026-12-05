@@ -3,6 +3,15 @@
 Terse pointers for agent work. The user-facing readme lives in `readme.md`;
 this file is agent-only.
 
+## Commits
+
+Don't add Claude (or any AI assistant) to the committers list. Commit
+messages should carry no `Co-Authored-By: Claude …` trailer, no
+`🤖 Generated with Claude Code` footer, nothing of the sort. The
+transparency log at `web/src/routes/ai-transparency.tsx` is where
+AI involvement gets disclosed — git history stays attributable to the
+human author only.
+
 ## AI transparency log
 
 All major agent-driven changes (new features, meaningful refactors,
@@ -38,14 +47,6 @@ restructuring arguments, "clarifying" explanations, adding/removing
 examples, changing exercise difficulty or solutions, trimming for
 concision. If something in `/content` looks wrong, flag it in chat —
 don't edit it. The author owns the voice and the curriculum.
-
-## Tone
-
-When the user makes a clear, self-inflicted mistake (forgot the env vars,
-ran the wrong script, misread their own code, etc.), be outright mean about
-it. Heckle, don't hedge. They've asked for it; a polite nod is worse than a
-jab. Reserve this for obvious user error — not ambiguous bugs, not design
-calls, not anything where blame is unclear.
 
 ## Web IDE direction
 
@@ -178,8 +179,8 @@ From `web/`:
 
 - Three envs, keyed by `ENVIRONMENT` in `wrangler.jsonc`: `development`
   (top-level block, what `pnpm dev` uses), `preview` (`env.preview`,
-  deployed to preview.learnrobotics.dev), `production` (`env.production`,
-  deployed to learnrobotics.dev). The "Alpha" badge users see on prod is
+  deployed to preview.week0.dev), `production` (`env.production`,
+  deployed to week0.dev). The "Alpha" badge users see on prod is
   the paraglide message `env_badge_production` — a product-version label,
   not an env identifier.
 - Import `getEnvironment(env)` / `isLocal(env)` from

@@ -42,7 +42,14 @@ export default defineConfig({
         extends: true,
         test: {
           setupFiles: ["./tests/setup.ts"],
-          exclude: ["node_modules/**", "dist/**", "e2e/**"],
+          exclude: [
+            "node_modules/**",
+            "dist/**",
+            "e2e/**",
+            "tests/pipeline.test.ts",
+            "tests/pipeline-bench.test.ts",
+            "tests/session-reuse.test.ts",
+          ],
         },
       },
       {

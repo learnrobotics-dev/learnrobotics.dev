@@ -10,7 +10,7 @@ export function Footer() {
           questions@kennan.dev
         </FooterLink>
         <span>·</span>
-        <FooterLink href="https://github.com/learnrobotics-dev/learnrobotics.dev/issues">
+        <FooterLink href="https://github.com/week0-dev/week0.dev/issues">
           open an issue
         </FooterLink>
         <span>·</span>

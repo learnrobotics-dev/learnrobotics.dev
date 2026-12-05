@@ -24,10 +24,11 @@ export const getSession = createServerFn({ method: "GET" }).handler(
   },
 );
 
-// Theme mode. NULL = follow system `prefers-color-scheme`. The active
-// palette is derived at render time from themeKind + favorites.
+// Theme mode. "system" = follow `prefers-color-scheme`; NULL = unset
+// (consumers default to dark). The active palette is derived at render
+// time from themeKind + favorites.
 const SetThemeKindSchema = v.object({
-  themeKind: v.nullable(v.picklist(["light", "dark"])),
+  themeKind: v.nullable(v.picklist(["light", "dark", "system"])),
 });
 
 export const setThemeKind = createServerFn({ method: "POST" })

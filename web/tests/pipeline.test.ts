@@ -10,8 +10,9 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 
-import { compileAndRun, type Providers } from "~/lib/pipeline";
+import { compileAndRun, type Providers } from "@learnrobotics/execution";
 import {
+  CORE_NAMES,
   readTeavmSdk,
   readTeavmWasm,
   readRistrettoCore,
@@ -34,6 +35,7 @@ beforeAll(async () => {
   providers = {
     teavmWasm: async () => teavm,
     teavmSdk: async () => sdk,
+    ristrettoCoreNames: CORE_NAMES,
     ristrettoCore: readRistrettoCore,
     jdkPreopen: jdkPreopenFixture,
   };

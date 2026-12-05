@@ -59,4 +59,6 @@ export {
   type CitationData,
 } from "./Citation/Citation";
 export { HoverCard, type HoverCardProps } from "./HoverCard/HoverCard";
+export { Info } from "./Info/Info";
+export { LessonLink, type LessonLinkProps } from "./LessonLink/LessonLink";
 export { LoremIpsum } from "./LoremIpsum/LoremIpsum";

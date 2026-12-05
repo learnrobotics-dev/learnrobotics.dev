@@ -19,8 +19,8 @@ test.describe("teavm playground compile", () => {
     await page.goto("/en/playground?s=main-hello-world");
 
     const runButton = page.getByTestId("playground-run");
-    // CodeRunnerShell's client-only mount gate shows "Loading editor…"
-    // while Monaco initializes. Cold Vite dev loads can take 30+ s.
+    // CodeRunner shows "Loading editor…" while Monaco initializes behind
+    // the client-only mount gate. Cold Vite dev loads can take 30+ s.
     await expect(runButton).toBeVisible({ timeout: 60_000 });
 
     // Prefetch is kicked off on mount. Wait for the JDK bundle to land

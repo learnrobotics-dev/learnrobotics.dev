@@ -1,7 +1,18 @@
 package learnrobotics:runtime;
 
 interface host {
+    /// Internal diagnostics (tracing-subscriber JSON lines, panic
+    /// messages). The host typically pipes these into its logger, not
+    /// into the program's console.
     log: func(message: string);
+    /// User program stdout — the bytes from `java.io.FileOutputStream`
+    /// writing to fd 1, routed via a Rust `impl Write` installed on
+    /// `ConfigurationBuilder::stdout`. Short-circuits the full WASI
+    /// stdout path (wasi:cli/stdout → preview2-shim → JS line-buffer)
+    /// in favour of a direct host boundary call per write chunk.
+    stdout: func(message: string);
+    /// User program stderr — fd 2, same shape as stdout.
+    stderr: func(message: string);
 }
 
 world runtime {

@@ -19,6 +19,7 @@ export const themeGlobalTypes = {
     name: "Theme",
     description: "Palette applied to every story",
     defaultValue:
+      catalog.find((t) => t.meta.id === "learnrobotics-dark")?.meta.id ??
       catalog.find((t) => t.meta.kind === "dark")?.meta.id ??
       catalog[0]?.meta.id ??
       "vscode-dark",

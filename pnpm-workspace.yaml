@@ -2,10 +2,21 @@ packages:
   - web
   - packages/*
   - packages/webassembly/*
+  - packages/execution/dev
   - content
 
 catalog:
   solid-icons: "github:KennanHunter/solid-icons#main"
+
+# Deduplicate playwright across workspaces — web pins ^1.65.1 but
+# workbench/editor/themes pull 1.65.2 through @vitest/browser-playwright
+# + @axe-core/playwright. Running web's e2e with two @playwright/test
+# installs active trips "Playwright Test did not expect test() to be
+# called here". Single version → single runtime.
+overrides:
+  "@playwright/test": "^1.65.2"
+  playwright: "^1.65.2"
+  playwright-core: "^1.65.2"
 
 allowBuilds:
   esbuild: true

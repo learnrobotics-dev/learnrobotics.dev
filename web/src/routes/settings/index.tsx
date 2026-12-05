@@ -77,7 +77,8 @@ function Settings() {
   type Mode = "system" | "light" | "dark";
   const modeValue = (): Mode => {
     const k = themeKind();
-    return k === "light" || k === "dark" ? k : "system";
+    if (k === "light" || k === "dark" || k === "system") return k;
+    return "dark";
   };
   const [modePending, setModePending] = createSignal(false);
 
@@ -86,12 +87,10 @@ function Settings() {
     if (next === prev) return;
     log.info({ from: prev, to: next }, "theme mode pick");
     setModePending(true);
-    const payload: "light" | "dark" | null = next === "system" ? null : next;
     // Optimistic palette flip when the new mode's effective kind differs.
     const effectiveNextKind: "light" | "dark" =
       next === "system"
-        ? // Server-rendered base layer handles system; client reads matchMedia.
-          typeof window !== "undefined" &&
+        ? typeof window !== "undefined" &&
           window.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : "light"
@@ -104,7 +103,7 @@ function Settings() {
       }),
     );
     try {
-      await setThemeKind({ data: { themeKind: payload } });
+      await setThemeKind({ data: { themeKind: next } });
       await router.invalidate();
     } catch (err) {
       log.error({ err, next }, "setThemeKind failed");

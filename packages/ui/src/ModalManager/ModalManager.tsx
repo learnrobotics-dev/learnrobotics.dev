@@ -58,6 +58,13 @@ export type OverlayOptions = {
 
 type ModalContextValue = {
   open: (render: Component, options?: OverlayOptions) => void;
+  /**
+   * Closes if an overlay is already open; otherwise opens with the given
+   * render + options. Use from triggers that double as dismiss affordances
+   * (breadcrumb nav, command menu) so repeated clicks on the trigger don't
+   * stack opens.
+   */
+  toggle: (render: Component, options?: OverlayOptions) => void;
   close: () => void;
   isOpen: () => boolean;
 };
@@ -223,9 +230,13 @@ export function ModalManagerProvider(props: {
     setContent(null);
     o.onClose?.();
   };
+  const toggle = (render: Component, options: OverlayOptions = {}) => {
+    if (content() !== null) close();
+    else open(render, options);
+  };
   const isOpen = () => content() !== null;
 
-  const controller: ModalContextValue = { open, close, isOpen };
+  const controller: ModalContextValue = { open, toggle, close, isOpen };
 
   onMount(() => {
     activeController = controller;
@@ -246,32 +257,37 @@ export function ModalManagerProvider(props: {
     <ModalContext.Provider value={controller}>
       {props.children}
       <Show when={content()}>
+        {/* Derived values read `opts()` reactively so swapping one
+         * open overlay for another (different size/variant/anchor)
+         * updates the placement + chrome instead of keeping the
+         * first open's options frozen. */}
         {(_) => {
-          const o = opts();
-          const variant: OverlayVariant = o.variant ?? "modal";
-          const size: OverlaySize = o.size ?? "md";
-          const anchor: OverlayAnchor = o.anchor ?? "center";
-          const placement: Required<OverlayPlacement> = {
-            ...resolvePlacement(size, anchor),
-            ...o.placement,
-          };
+          const variant = (): OverlayVariant => opts().variant ?? "modal";
+          const size = (): OverlaySize => opts().size ?? "md";
+          const anchor = (): OverlayAnchor => opts().anchor ?? "center";
+          const placement = (): Required<OverlayPlacement> => ({
+            ...resolvePlacement(size(), anchor()),
+            ...opts().placement,
+          });
           // Modals are structurally dim-backed: a modal without a
           // backdrop isn't a modal. Panels/bare can opt in.
-          const showBackdrop =
-            variant === "modal" ? true : (o.backdrop ?? false);
-          const dismissOnBackdrop = o.dismissOnBackdrop ?? true;
+          const showBackdrop = () =>
+            variant() === "modal" ? true : (opts().backdrop ?? false);
+          const dismissOnBackdrop = () => opts().dismissOnBackdrop ?? true;
 
           return (
             <OverlayRoot
-              onBackdropClick={dismissOnBackdrop ? close : undefined}
-              showBackdrop={showBackdrop}
+              onBackdropClick={() => {
+                if (dismissOnBackdrop()) close();
+              }}
+              showBackdrop={showBackdrop()}
             >
               <div
-                class={`min-h-0 overflow-hidden ${VARIANT_CLASSES[variant]}`}
+                class={`min-h-0 overflow-hidden ${VARIANT_CLASSES[variant()]}`}
                 style={{
-                  "grid-column": `${placement.colStart} / ${placement.colEnd}`,
-                  "grid-row": `${placement.rowStart} / ${placement.rowEnd}`,
-                  "box-shadow": STRUCTURAL_SHADOW[variant],
+                  "grid-column": `${placement().colStart} / ${placement().colEnd}`,
+                  "grid-row": `${placement().rowStart} / ${placement().rowEnd}`,
+                  "box-shadow": STRUCTURAL_SHADOW[variant()],
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -294,8 +310,10 @@ export function ModalManagerProvider(props: {
 export const ModalProvider = ModalManagerProvider;
 
 /**
- * The 12×12 grid. Positioned below the top bar via `--topbar-h`
- * (defaults to 3.5rem).
+ * Full-viewport click-catcher. The dim scrim also covers the full
+ * viewport (including the top bar) so clicks anywhere outside the panel
+ * dismiss. The grid itself stays offset below the top bar via
+ * `--topbar-h` (defaults to 3.5rem) so panels never render over nav.
  */
 function OverlayRoot(props: {
   children: JSX.Element;
@@ -303,23 +321,21 @@ function OverlayRoot(props: {
   onBackdropClick?: () => void;
 }) {
   return (
-    <div
-      class="fixed inset-x-0 bottom-0 z-40"
-      style={{ top: "var(--topbar-h, 3.5rem)" }}
-      onClick={props.onBackdropClick}
-    >
+    <div class="fixed inset-0 z-40" onClick={props.onBackdropClick}>
       <Show when={props.showBackdrop}>
         {/* Scrim is intentionally a raw rgba — our @theme wipes
          * `--color-*`, so `bg-black/40` would resolve to transparent.
          * A modal dim isn't a palette role; it's always dark. */}
         <div
           class="absolute inset-0"
-          style={{ "background-color": "rgba(0, 0, 0, 0.4)" }}
+          style={{ "background-color": "rgba(0, 0, 0, 0.6)" }}
         />
       </Show>
       <div
-        class="relative grid h-full w-full gap-0 p-4"
+        class="relative grid w-full gap-0 p-4"
         style={{
+          "margin-top": "var(--topbar-h, 3.5rem)",
+          height: "calc(100% - var(--topbar-h, 3.5rem))",
           "grid-template-columns": "repeat(12, minmax(0, 1fr))",
           "grid-template-rows": "repeat(12, minmax(0, 1fr))",
         }}

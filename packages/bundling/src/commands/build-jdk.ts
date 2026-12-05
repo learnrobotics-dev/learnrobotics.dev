@@ -1,6 +1,17 @@
-// Fetch Corretto, keep only the files ristretto reads (release +
-// lib/modules), and re-archive as bundle.tar.gz at
-// packages/bundling/dist/jdk/<pin>/bundle.tar.gz.
+// Fetch Corretto, run jlink to produce a minimal runtime image with
+// only the modules ristretto actually needs, then re-archive the trimmed
+// image's `release` + `lib/modules` as bundle.tar.gz.
+//
+// Modules kept:
+//   java.base       — Object, String, collections, streams, IO, threads.
+//                     Covers ~every lesson's standard library use.
+//   jdk.zipfs       — zip FS provider; needed by ristretto to read the
+//                     jimage format the bootstrap classloader uses.
+//
+// If a lesson ever uses `javax.sql.*`, `java.net.http.*`, etc., add the
+// module here and bump JDK_PIN. jlink will fail loudly if a required
+// module is missing, which beats a confusing NoClassDefFoundError inside
+// ristretto.
 import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream, mkdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,6 +20,8 @@ import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { JDK_KEEP, JDK_PIN, JDK_SOURCE_URL } from "../catalog.ts";
 import { bundleDistPath, pkgRoot } from "../paths.ts";
+
+const JLINK_MODULES = ["java.base", "jdk.zipfs"];
 
 export async function buildJdk(): Promise<void> {
   const work = join(pkgRoot(), "work", "jdk", JDK_PIN);
@@ -30,8 +43,6 @@ export async function buildJdk(): Promise<void> {
   );
   console.log(`  ${(statSync(archive).size / 1024 / 1024).toFixed(1)} MB`);
 
-  // Shell out to tar — every CI image has it, and rolling our own tar
-  // reader for ~200 MB of entries is not worth the LOC.
   console.log("Extracting…");
   const extractDir = join(work, "extracted");
   mkdirSync(extractDir, { recursive: true });
@@ -44,24 +55,49 @@ export async function buildJdk(): Promise<void> {
     throw new Error(`tar xzf failed: ${extract.status}`);
   }
 
-  // Sanity-check each kept file. A silent miss here would ship a JDK that
-  // ristretto can't boot; better to blow up during build.
+  // Use the extracted Corretto's own jlink so the output image matches
+  // its JDK version exactly. The host's jlink may target a different
+  // version and produce an image ristretto's classloader can't parse.
+  const jlinkBin = join(extractDir, "bin", "jlink");
+  const jlinkStat = statSync(jlinkBin);
+  if (!jlinkStat.isFile()) {
+    throw new Error(`jlink not found at ${jlinkBin} — is Corretto layout as expected?`);
+  }
+
+  const imageDir = join(work, "image");
+  rmSync(imageDir, { recursive: true, force: true });
+  console.log(`jlink → ${imageDir}  (modules: ${JLINK_MODULES.join(", ")})`);
+  const jlinkArgs = [
+    "--module-path",
+    join(extractDir, "jmods"),
+    "--add-modules",
+    JLINK_MODULES.join(","),
+    "--strip-debug",
+    "--no-man-pages",
+    "--no-header-files",
+    "--output",
+    imageDir,
+  ];
+  const jlink = spawnSync(jlinkBin, jlinkArgs, { stdio: "inherit" });
+  if (jlink.status !== 0) {
+    throw new Error(`jlink failed: exit ${jlink.status}`);
+  }
+
+  // Sanity-check each kept file inside the jlink'd image. A silent miss
+  // here would ship an image ristretto can't boot.
   for (const rel of JDK_KEEP) {
-    const abs = join(extractDir, rel);
+    const abs = join(imageDir, rel);
     const st = statSync(abs);
     if (!st.isFile()) {
-      throw new Error(`expected file at ${rel}, got directory/other`);
+      throw new Error(`expected file at ${rel} in jlink image, got directory/other`);
     }
     console.log(`  keep ${rel}  (${(st.size / 1024 / 1024).toFixed(1)} MB)`);
   }
 
   console.log(`Writing ${out}`);
-  // Stream tar → gzip → file. spawnSync's default maxBuffer is 1 MB; the
-  // JDK tar is ~140 MB, which SIGPIPEs tar under spawnSync. Use async
-  // spawn with pipe plumbing instead.
   const tar = spawn(
     "tar",
-    ["cf", "-", "-C", extractDir, "--format=ustar", ...JDK_KEEP],
+    ["cf", "-", "-C", imageDir, "--format=ustar", ...JDK_KEEP],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
   const tarExit = new Promise<void>((resolve, reject) => {
