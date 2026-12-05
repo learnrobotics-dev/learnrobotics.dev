@@ -5,6 +5,7 @@ import type {
   DeviceConfiguration,
   DeviceRegistry,
   HardwareElement,
+  PinId,
   Uuid,
   WorldPosition,
 } from "../types.js";
@@ -60,6 +61,23 @@ export interface CircuitPreviewProps {
   onElementConfigChange?: (id: Uuid, fieldId: string, value: string) => void;
   /** Reports which cable the pointer is currently hovering, if any. */
   onHoverCableChange?: (cableId: Uuid | undefined) => void;
+  /** Right-click on a cable. Screen coords in client space. */
+  onCableContextMenu?: (event: {
+    id: Uuid;
+    screen: { x: number; y: number };
+  }) => void;
+  /**
+   * Pin currently armed as the start of a wire draft. Renders with a
+   * ring + oversized radius. When set, the owning element also shows a
+   * subtle highlight.
+   */
+  focusedPin?: PinId;
+  /**
+   * Click on a pin. Caller is responsible for the draft state machine
+   * (first click arms, second click completes). Omit to make pins
+   * non-interactive.
+   */
+  onPinClick?: (pin: PinId) => void;
 }
 
 export interface Camera {
@@ -295,6 +313,12 @@ export function CircuitPreview(props: CircuitPreviewProps) {
                   }
                 }
               }}
+              onContextMenu={
+                props.onCableContextMenu
+                  ? ({ screen }) =>
+                      props.onCableContextMenu!({ id, screen })
+                  : undefined
+              }
             />
           );
         }}
@@ -312,6 +336,16 @@ export function CircuitPreview(props: CircuitPreviewProps) {
               onDragCommit={props.onElementDragCommit}
               onContextMenu={props.onElementContextMenu}
               hoveredPins={hoveredPinsByElement().get(id)}
+              focusedPin={
+                props.focusedPin?.element === id
+                  ? props.focusedPin.pin
+                  : undefined
+              }
+              onPinClick={
+                props.onPinClick
+                  ? (pin) => props.onPinClick!({ element: id, pin })
+                  : undefined
+              }
               onConfigChange={
                 props.onElementConfigChange
                   ? (fieldId, value) =>
@@ -334,6 +368,8 @@ interface DraggableElementProps {
   onDragCommit?: (id: Uuid, to: WorldPosition) => void;
   onContextMenu?: (event: ElementContextMenuEvent) => void;
   hoveredPins?: ReadonlySet<string>;
+  focusedPin?: string;
+  onPinClick?: (pinId: string) => void;
   onConfigChange?: (fieldId: string, value: string) => void;
 }
 
@@ -425,6 +461,8 @@ function DraggableElement(props: DraggableElementProps) {
         flipH={props.element.flipH}
         flipV={props.element.flipV}
         hoveredPins={props.hoveredPins}
+        focusedPin={props.focusedPin}
+        onPinClick={props.onPinClick}
         configValues={props.element.config}
         onConfigChange={props.onConfigChange}
       />
@@ -439,6 +477,7 @@ function CableGlyph(props: {
   dashArray?: string;
   hovered: boolean;
   onHover: (hovered: boolean) => void;
+  onContextMenu?: (event: { screen: { x: number; y: number } }) => void;
 }) {
   const d = () =>
     props.cable.waypoints
@@ -458,6 +497,17 @@ function CableGlyph(props: {
         pointer-events="stroke"
         onPointerEnter={() => props.onHover(true)}
         onPointerLeave={() => props.onHover(false)}
+        onContextMenu={
+          props.onContextMenu
+            ? (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                props.onContextMenu!({
+                  screen: { x: e.clientX, y: e.clientY },
+                });
+              }
+            : undefined
+        }
       />
       <path
         d={d()}

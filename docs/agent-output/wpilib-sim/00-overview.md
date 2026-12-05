@@ -189,6 +189,23 @@ Two load-bearing properties:
   reference solution; the student's job is to write Java that produces
   the same outcome.
 
+### Hardware identity
+
+Every hardware ID (CAN, PWM, DIO, analog port) is **declared in
+`/deploy/hardware.json`**, not the Rust level definition. The sim
+reads it at level init, builds a `HardwareMap`, and each HAL
+intrinsic consults it: "Java just called `HAL.initializePWM(13)` —
+what role does port 13 play in the active level?" Full schema +
+settings-panel UI in phase 6. Earlier phases (1 and 5) wire HAL
+natives to consult `HardwareMap` as they're implemented — don't need
+to retrofit later.
+
+Why this matters pedagogically: real FRC teams converge on a single
+hardware-config file so that `Constants.java` isn't scattered across
+every subsystem. We teach the pattern from day one. Also lets lesson
+designers vary hardware per lesson (same Java code, different field
+or motor set) without recompiling.
+
 ### Entity catalog
 
 ```rust

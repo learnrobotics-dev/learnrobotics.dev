@@ -24,6 +24,7 @@ export { DEVICES } from "./registry.js";
 export { newUuid } from "./uuid.js";
 
 export {
+  autoLayoutCircuit,
   canonicalEndpoints,
   canonicalizeWaypoints,
   connectCable,

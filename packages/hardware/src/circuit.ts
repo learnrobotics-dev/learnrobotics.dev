@@ -432,3 +432,101 @@ function withCableDetached(
     [pin.element]: { ...el, connections: nextConnections },
   };
 }
+
+/**
+ * Column assignments for `autoLayoutCircuit`. Devices flow left to
+ * right: power source → distribution → control → actuation. Same-column
+ * devices stack vertically.
+ */
+const AUTO_LAYOUT_COLUMN: Record<HardwareKind, number> = {
+  battery: 0,
+  pdh: 1,
+  "systemcore-simple": 1,
+  "pwm-motor-controller": 2,
+  "dc-motor": 3,
+};
+
+const AUTO_LAYOUT_COLUMN_GAP = 160;
+const AUTO_LAYOUT_ROW_GAP = 60;
+
+/**
+ * Rewrite every element's position into a tidy column layout, then
+ * reseed each cable's waypoints with a trivial L so the auto-router has
+ * something orthogonal to canonicalize. Pure — caller is expected to
+ * run libavoid afterward to produce the final wire geometry.
+ */
+export function autoLayoutCircuit(
+  circuit: Circuit,
+  registry: DeviceRegistry,
+): Circuit {
+  type Entry = { id: Uuid; element: HardwareElement; width: number; height: number };
+  const columns = new Map<number, Entry[]>();
+
+  for (const [id, element] of Object.entries(circuit.elements)) {
+    const def = registry[element.kind];
+    if (!def) continue;
+    const col = AUTO_LAYOUT_COLUMN[element.kind] ?? 0;
+    const bucket = columns.get(col) ?? [];
+    bucket.push({ id, element, width: def.size.width, height: def.size.height });
+    columns.set(col, bucket);
+  }
+
+  const sortedCols = [...columns.keys()].sort((a, b) => a - b);
+
+  // Column x-centers: pack column widths left to right, then shift the
+  // whole run so it centers on world origin.
+  const colX = new Map<number, number>();
+  let xCursor = 0;
+  for (const col of sortedCols) {
+    const widest = Math.max(...columns.get(col)!.map((e) => e.width));
+    colX.set(col, xCursor + widest / 2);
+    xCursor += widest + AUTO_LAYOUT_COLUMN_GAP;
+  }
+  const shiftX = -(xCursor - AUTO_LAYOUT_COLUMN_GAP) / 2;
+  for (const [col, x] of colX) colX.set(col, x + shiftX);
+
+  const nextPositions = new Map<Uuid, WorldPosition>();
+  for (const col of sortedCols) {
+    const bucket = columns.get(col)!;
+    const totalHeight =
+      bucket.reduce((sum, e) => sum + e.height, 0) +
+      AUTO_LAYOUT_ROW_GAP * Math.max(0, bucket.length - 1);
+    let yCursor = -totalHeight / 2;
+    for (const entry of bucket) {
+      nextPositions.set(entry.id, {
+        x: colX.get(col)!,
+        y: yCursor + entry.height / 2,
+      });
+      yCursor += entry.height + AUTO_LAYOUT_ROW_GAP;
+    }
+  }
+
+  const nextElements: Record<Uuid, HardwareElement> = {};
+  for (const [id, element] of Object.entries(circuit.elements)) {
+    const pos = nextPositions.get(id);
+    nextElements[id] = pos ? { ...element, position: pos } : element;
+  }
+
+  const withNewPositions: Circuit = {
+    ...circuit,
+    elements: nextElements,
+    cables: circuit.cables,
+  };
+
+  const nextCables: Record<Uuid, Cable> = {};
+  for (const [cableId, cable] of Object.entries(circuit.cables)) {
+    const from = pinWorldPosition(withNewPositions, registry, cable.left);
+    const to = pinWorldPosition(withNewPositions, registry, cable.right);
+    if (!from || !to) {
+      nextCables[cableId] = cable;
+      continue;
+    }
+    const seed =
+      from.x === to.x || from.y === to.y
+        ? [from, to]
+        : [from, { x: to.x, y: from.y }, to];
+    nextCables[cableId] = { ...cable, waypoints: canonicalizeWaypoints(seed) };
+  }
+
+  return { ...withNewPositions, cables: nextCables };
+}
